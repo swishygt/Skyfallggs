@@ -1,1 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+<title>Skyfall Royale</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!-- =========================
+     MAIN LOBBY
+========================= -->
+
+<div id="lobby">
+
+    <header>
+        <div class="logo">SKYFALL ROYALE</div>
+        <div class="season">SEASON 01</div>
+    </header>
+
+    <main>
+
+        <!-- 3D LOBBY CHARACTER -->
+        <section class="avatar">
+
+            <div class="platform"></div>
+
+            <div id="hero">
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+            </div>
+
+            <strong>PLAYER 001</strong>
+
+        </section>
+
+
+        <!-- LOBBY TABS -->
+
+        <section class="tabs">
+
+            <button data-panel="locker">
+                LOCKER
+            </button>
+
+            <button data-panel="shop">
+                SHOP
+            </button>
+
+            <button data-panel="compete">
+                COMPETE
+            </button>
+
+            <button data-panel="bucks">
+                V-BUCKS
+            </button>
+
+            <button data-panel="career">
+                CAREER
+            </button>
+
+            <button data-panel="pass">
+                BATTLE PASS
+            </button>
+
+        </section>
+
+
+        <!-- TAB INFORMATION -->
+
+        <section id="info">
+
+            <h2>LOCKER</h2>
+
+            <p>
+                Choose your outfit.
+            </p>
+
+            <div class="skins">
+
+                <button data-skin="blue">
+                    BLUE STRIKER
+                </button>
+
+                <button data-skin="red">
+                    CRIMSON
+                </button>
+
+                <button data-skin="green">
+                    JUNGLE
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- MATCHMAKING -->
+
+        <section class="match">
+
+            <div id="queue">
+                SOLO • 0 PLAYERS IN QUEUE
+            </div>
+
+            <button id="ready">
+                READY
+            </button>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- =========================
+     GAME
+========================= -->
+
+<div id="game" class="hidden">
+
+    <canvas id="c"></canvas>
+
+
+    <!-- TOP HUD -->
+
+    <div id="top">
+
+        <span>
+            SOLO
+        </span>
+
+        <span id="phase">
+            LOBBY
+        </span>
+
+        <span id="alive">
+            ALIVE 20
+        </span>
+
+    </div>
+
+
+    <!-- HEALTH -->
+
+    <div id="bars">
+
+        <b>
+            ❤️
+            <span id="hp">
+                100
+            </span>
+        </b>
+
+        <b>
+            🛡️
+            <span id="shield">
+                50
+            </span>
+        </b>
+
+    </div>
+
+
+    <!-- CROSSHAIR -->
+
+    <div id="cross">
+        +
+    </div>
+
+
+    <!-- NOTIFICATIONS -->
+
+    <div id="notice"></div>
+
+
+    <!-- INVENTORY -->
+
+    <div id="slots"></div>
+
+
+    <!-- CONTROLS -->
+
+    <div id="tip">
+
+        WASD move • SHIFT sprint • SPACE jump •
+        E interact • LEFT CLICK shoot • Q build wall •
+        1-4 weapons
+
+    </div>
+
+</div>
+
+
+<!-- THREE.JS -->
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script src="game.js"></script>
+
+</body>
+</html>
