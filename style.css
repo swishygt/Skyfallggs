@@ -8,16 +8,25 @@ body{
     width:100%;
     height:100%;
     overflow:hidden;
-    font-family:Arial,Helvetica,sans-serif;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
     color:white;
-    background:#08111f;
+
+    background:#07101e;
 }
 
 button{
     border:0;
     cursor:pointer;
+
     color:white;
+
     font-weight:900;
+
     font-family:Arial;
 }
 
@@ -26,322 +35,328 @@ button{
 }
 
 
-/* ================= LOBBY ================= */
+/* =================================
+   LOBBY
+================================= */
 
 #lobby{
+
     width:100vw;
     height:100vh;
+
     overflow:hidden;
 
     background:
-    radial-gradient(
-        circle at 50% 30%,
-        #6d91df 0%,
-        #263d70 42%,
-        #091020 100%
-    );
+
+        radial-gradient(
+            circle at 50% 25%,
+            #7699df 0%,
+            #344c7d 38%,
+            #081020 100%
+        );
 }
+
 
 header{
+
     height:70px;
+
     display:flex;
-    justify-content:space-between;
+
     align-items:center;
+
+    justify-content:space-between;
+
     padding:0 30px;
 
-    background:#050b17e8;
+    background:#050b17ed;
 
-    border-bottom:1px solid #ffffff20;
+    border-bottom:
+        1px solid
+        #ffffff22;
+
+    position:relative;
+
+    z-index:100;
 }
 
+
 .logo{
+
     font-size:25px;
+
     font-weight:1000;
+
     letter-spacing:2px;
 }
 
+
 .season{
+
     font-weight:900;
-    color:#d8e4ff;
+
+    color:#dbe7ff;
 }
 
 
-/* ================= CHARACTER ================= */
+/* =================================
+   LOBBY CHARACTER
+================================= */
 
 .lobby-character{
+
     height:50vh;
+
     display:flex;
+
     justify-content:center;
+
     align-items:center;
+
     position:relative;
 }
 
+
 .character-platform{
+
     position:absolute;
-    bottom:4%;
-    width:380px;
-    height:90px;
+
+    bottom:3%;
+
+    width:400px;
+
+    height:100px;
+
     border-radius:50%;
 
     background:
-    linear-gradient(
-        #8b9bb5,
-        #303c52
-    );
 
-    transform:rotateX(65deg);
+        linear-gradient(
+            #9eabc1,
+            #303c50
+        );
+
+    transform:
+        perspective(400px)
+        rotateX(60deg);
 
     box-shadow:
-    0 30px 60px #0009;
+        0 30px 70px
+        #000b;
 }
+
 
 #heroPreview{
-    width:120px;
-    height:260px;
+
+    width:180px;
+
+    height:300px;
+
     position:relative;
+
     z-index:2;
-    filter:drop-shadow(0 20px 15px #0009);
 }
 
-/* head */
 
-#heroPreview .head{
-    position:absolute;
-    width:64px;
-    height:64px;
-    left:28px;
-    top:5px;
-    border-radius:50%;
-    background:#c99067;
-    border:4px solid #151d30;
+/*
+   The actual 3D preview is
+   inserted by game.js.
+*/
+
+#heroPreview canvas{
+
+    display:block;
+
+    width:180px!important;
+
+    height:300px!important;
 }
 
-/* hair */
-
-#heroPreview .hair{
-    position:absolute;
-    width:72px;
-    height:30px;
-    left:24px;
-    top:0;
-    border-radius:50% 50% 20% 20%;
-    background:#18202e;
-    z-index:3;
-}
-
-/* torso */
-
-#heroPreview .torso{
-    position:absolute;
-    width:82px;
-    height:105px;
-    left:19px;
-    top:65px;
-    border-radius:18px;
-    background:linear-gradient(
-        145deg,
-        #3d82ef,
-        #173a91
-    );
-    border:4px solid #17213b;
-}
-
-/* chest armor */
-
-#heroPreview .armor{
-    position:absolute;
-    width:56px;
-    height:65px;
-    left:32px;
-    top:76px;
-    border-radius:10px;
-    background:#1c2b47;
-    border:3px solid #526a90;
-    z-index:4;
-}
-
-/* arms */
-
-#heroPreview .arm{
-    position:absolute;
-    width:24px;
-    height:90px;
-    top:72px;
-    background:#c99067;
-    border:4px solid #17213b;
-    border-radius:12px;
-}
-
-#heroPreview .arm.left{
-    left:-3px;
-    transform:rotate(10deg);
-}
-
-#heroPreview .arm.right{
-    right:-3px;
-    transform:rotate(-10deg);
-}
-
-/* gloves */
-
-#heroPreview .glove{
-    position:absolute;
-    width:26px;
-    height:25px;
-    background:#202c45;
-    border-radius:50%;
-    top:153px;
-}
-
-#heroPreview .glove.left{
-    left:-9px;
-}
-
-#heroPreview .glove.right{
-    right:-9px;
-}
-
-/* legs */
-
-#heroPreview .leg{
-    position:absolute;
-    width:31px;
-    height:91px;
-    top:165px;
-    background:#242d43;
-    border:4px solid #151d30;
-    border-radius:10px;
-}
-
-#heroPreview .leg.left{
-    left:23px;
-}
-
-#heroPreview .leg.right{
-    right:23px;
-}
-
-/* boots */
-
-#heroPreview .boot{
-    position:absolute;
-    width:38px;
-    height:22px;
-    top:242px;
-    background:#101827;
-    border-radius:8px;
-}
-
-#heroPreview .boot.left{
-    left:17px;
-}
-
-#heroPreview .boot.right{
-    right:17px;
-}
 
 .player-name{
+
     position:absolute;
+
     bottom:0;
-    background:#060d1be8;
-    padding:8px 20px;
+
+    background:#060d1bea;
+
+    padding:
+        8px
+        22px;
+
     border-radius:8px;
+
     font-weight:900;
+
+    z-index:5;
 }
 
 
-/* ================= TABS ================= */
+/* =================================
+   TABS
+================================= */
 
 .tabs{
+
     height:58px;
+
     display:flex;
+
     justify-content:center;
+
     gap:8px;
+
     padding:8px;
+
     position:relative;
-    z-index:10;
+
+    z-index:20;
 }
 
+
 .tabs button{
+
     background:#172944;
-    padding:12px 19px;
+
+    padding:
+        12px
+        19px;
+
     border-radius:7px;
+
     transition:.15s;
 }
 
+
 .tabs button:hover{
+
     background:#3764a0;
-    transform:translateY(-2px);
+
+    transform:
+        translateY(-2px);
 }
 
 
-/* ================= MATCH ================= */
+/* =================================
+   READY
+================================= */
 
 .match-box{
+
     position:absolute;
+
     right:30px;
+
     bottom:25px;
+
     text-align:right;
+
+    z-index:10;
 }
 
+
 #queueText{
+
     margin-bottom:10px;
+
     font-size:13px;
+
     color:#d8e4fa;
 }
 
+
 #readyButton{
+
     background:#18c96c;
-    padding:17px 55px;
+
+    padding:
+        17px
+        55px;
+
     border-radius:8px;
+
     font-size:25px;
-    box-shadow:0 5px 20px #0005;
+
+    box-shadow:
+        0 5px 20px
+        #0005;
 }
 
+
 #readyButton:hover{
+
     background:#2be77d;
 }
 
+
 #readyButton:disabled{
+
     opacity:.6;
+
+    cursor:default;
 }
 
 
-/* ================= FULL PANEL ================= */
+/* =================================
+   FULLSCREEN PANELS
+================================= */
 
 .panel{
+
     position:fixed;
-    inset:70px 0 0 0;
+
+    inset:
+        70px
+        0
+        0
+        0;
+
     z-index:50;
 
     background:
-    linear-gradient(
-        135deg,
-        #101d35f5,
-        #07101ff7
-    );
 
-    backdrop-filter:blur(12px);
+        linear-gradient(
+            135deg,
+            #101d35f7,
+            #07101ff8
+        );
 
-    transform:translateY(100%);
+    backdrop-filter:
+        blur(12px);
+
+    transform:
+        translateY(100%);
+
     opacity:0;
+
     pointer-events:none;
 
     transition:.3s;
 }
 
+
 .panel.open{
-    transform:translateY(0);
+
+    transform:
+        translateY(0);
+
     opacity:1;
+
     pointer-events:auto;
 }
 
+
 .closePanel{
+
     position:absolute;
+
     right:28px;
+
     top:20px;
 
     width:45px;
+
     height:45px;
 
     border-radius:50%;
@@ -349,209 +364,514 @@ header{
     background:#263957;
 
     font-size:30px;
+
+    z-index:10;
 }
 
+
 .panel-inner{
-    width:min(1200px,92%);
+
+    width:min(
+        1200px,
+        92%
+    );
+
     height:100%;
+
     margin:auto;
-    padding:55px 0;
+
+    padding:
+        55px
+        0;
+
     overflow:auto;
 }
 
+
 .panel-title{
+
     font-size:42px;
-    margin:0 0 10px;
+
+    margin:
+        0
+        0
+        10px;
 }
 
+
 .panel-subtitle{
+
     color:#aebbd3;
+
     margin-bottom:30px;
 }
 
 
-/* ================= LOCKER ================= */
+/* =================================
+   LOCKER
+================================= */
 
 .skin-grid{
+
     display:grid;
+
     grid-template-columns:
-        repeat(auto-fit,minmax(220px,1fr));
+        repeat(
+            auto-fit,
+            minmax(
+                230px,
+                1fr
+            )
+        );
+
     gap:20px;
 }
 
+
 .skin-card{
-    min-height:300px;
+
+    min-height:330px;
+
     border-radius:14px;
+
     padding:20px;
 
     background:
-    linear-gradient(
-        145deg,
-        #243a63,
-        #0b1425
-    );
 
-    border:1px solid #ffffff18;
+        linear-gradient(
+            145deg,
+            #243a63,
+            #0b1425
+        );
+
+    border:
+        1px solid
+        #ffffff18;
+
+    position:relative;
 }
+
 
 .skin-card h3{
-    margin-top:210px;
+
+    margin-top:190px;
 }
 
-.skin-model{
-    height:190px;
-    position:absolute;
-}
 
 .skin-card button{
+
     background:#2774dc;
-    padding:10px 20px;
+
+    padding:
+        10px
+        20px;
+
     border-radius:6px;
 }
 
 
-/* ================= SHOP ================= */
+/* =================================
+   SHOP
+================================= */
 
 .shop-grid{
+
     display:grid;
+
     grid-template-columns:
-        repeat(auto-fit,minmax(230px,1fr));
+        repeat(
+            auto-fit,
+            minmax(
+                230px,
+                1fr
+            )
+        );
+
     gap:18px;
 }
 
+
 .shop-item{
-    min-height:270px;
+
+    min-height:280px;
+
     padding:20px;
+
     border-radius:14px;
 
     background:#172946;
-    border:1px solid #ffffff16;
+
+    border:
+        1px solid
+        #ffffff16;
 }
+
 
 .shop-image{
+
     height:160px;
+
     border-radius:10px;
+
     background:
-    radial-gradient(
-        circle,
-        #5c7fba,
-        #182944
-    );
+
+        radial-gradient(
+            circle,
+            #6388c4,
+            #182944
+        );
+
     margin-bottom:15px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    font-size:65px;
 }
 
 
-/* ================= COMPETE ================= */
+/* =================================
+   COMPETE
+================================= */
 
 .mode-card{
+
     max-width:800px;
+
     padding:30px;
+
     border-radius:15px;
+
     background:#152844;
-    border:1px solid #ffffff20;
+
+    border:
+        1px solid
+        #ffffff20;
 }
 
+
 .big-green{
+
     background:#18c96c;
-    padding:16px 40px;
+
+    padding:
+        16px
+        40px;
+
     border-radius:7px;
+
     font-size:20px;
 }
 
 
-/* ================= BATTLE PASS ================= */
+/* =================================
+   BATTLE PASS
+================================= */
 
 .pass-header{
+
     display:flex;
+
     justify-content:space-between;
+
     align-items:center;
+
     margin-bottom:25px;
 }
 
+
 .pass-level{
+
     background:#152844;
-    padding:15px 25px;
+
+    padding:
+        15px
+        25px;
+
     border-radius:10px;
 }
 
+
 .pass-grid{
+
     display:grid;
+
     grid-template-columns:
-        repeat(5,1fr);
-    gap:10px;
+        repeat(
+            5,
+            1fr
+        );
+
+    gap:12px;
 }
 
-.pass-tier{
-    min-height:155px;
-    background:
-    linear-gradient(
-        150deg,
-        #253e68,
-        #101d34
-    );
 
-    border:2px solid #3e5e91;
-    border-radius:8px;
-    padding:12px;
+.pass-tier{
+
+    min-height:220px;
+
+    background:
+
+        linear-gradient(
+            150deg,
+            #294572,
+            #101d34
+        );
+
+    border:
+        2px solid
+        #3e5e91;
+
+    border-radius:9px;
+
+    padding:10px;
+
+    position:relative;
+
+    overflow:hidden;
+}
+
+
+.pass-tier.locked{
+
+    opacity:.6;
+}
+
+
+.tier-number{
+
+    font-weight:1000;
+
+    font-size:16px;
+}
+
+
+.reward-preview{
+
+    height:135px;
+
+    margin-top:5px;
+
+    border-radius:7px;
+
+    background:
+
+        radial-gradient(
+            circle at 50% 40%,
+            #7397d4,
+            #152743
+        );
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    position:relative;
+
+    overflow:hidden;
+}
+
+
+/*
+   Cosmetic preview objects.
+*/
+
+.preview-person{
+
+    width:42px;
+
+    height:75px;
+
+    position:relative;
+
+    background:#3676dc;
+
+    border-radius:
+        15px
+        15px
+        8px
+        8px;
+}
+
+
+.preview-person::before{
+
+    content:"";
+
+    position:absolute;
+
+    width:30px;
+
+    height:30px;
+
+    border-radius:50%;
+
+    background:#d49b73;
+
+    top:-27px;
+
+    left:6px;
+
+    border:
+        3px solid
+        #172238;
+}
+
+
+.preview-pickaxe{
+
+    width:8px;
+
+    height:75px;
+
+    background:#d6dce5;
+
+    transform:
+        rotate(35deg);
+
     position:relative;
 }
 
-.pass-tier.locked{
-    opacity:.55;
+
+.preview-pickaxe::before{
+
+    content:"";
+
+    position:absolute;
+
+    width:42px;
+
+    height:9px;
+
+    background:#e4ebf3;
+
+    top:-3px;
+
+    left:-17px;
+
+    border-radius:5px;
 }
 
-.tier-number{
-    font-weight:1000;
-    font-size:18px;
+
+.preview-glider{
+
+    width:95px;
+
+    height:40px;
+
+    border-radius:
+        60px
+        60px
+        5px
+        5px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #dd4d4d,
+            #7131a1
+        );
+
+    transform:
+        perspective(100px)
+        rotateX(20deg);
 }
 
-.reward-icon{
-    height:70px;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    font-size:38px;
+
+.preview-backpack{
+
+    width:48px;
+
+    height:60px;
+
+    border-radius:12px;
+
+    background:#313e56;
+
+    border:
+        4px solid
+        #8ca0c3;
 }
+
+
+.preview-emote{
+
+    font-size:60px;
+
+}
+
 
 .reward-name{
+
     text-align:center;
+
     font-size:12px;
+
     font-weight:800;
+
+    margin-top:8px;
 }
 
 
-/* ================= GAME ================= */
+/* =================================
+   GAME
+================================= */
 
 #game{
+
     position:fixed;
+
     inset:0;
+
     background:#67add6;
 }
 
+
 #gameCanvas{
+
     width:100%;
+
     height:100%;
+
     display:block;
 }
 
+
 #gameHUD{
+
     position:absolute;
+
     inset:0;
+
     pointer-events:none;
 }
 
+
 .topHUD{
+
     position:absolute;
+
     top:0;
+
     left:0;
+
     right:0;
 
     height:55px;
 
-    padding:0 20px;
+    padding:
+        0
+        20px;
 
     display:flex;
+
     align-items:center;
+
     justify-content:space-between;
 
     background:#061020aa;
@@ -559,38 +879,103 @@ header{
     font-weight:900;
 }
 
+
 .healthHUD{
+
     position:absolute;
+
     left:20px;
-    bottom:70px;
+
+    bottom:80px;
 
     display:flex;
+
     gap:15px;
 
     background:#071020dd;
-    padding:10px 16px;
+
+    padding:
+        10px
+        16px;
+
     border-radius:8px;
 
     font-weight:900;
 }
 
-#crosshair{
+
+.resourceHUD{
+
     position:absolute;
-    left:50%;
-    top:50%;
-    transform:translate(-50%,-50%);
-    font-size:28px;
+
+    left:20px;
+
+    bottom:125px;
+
+    display:flex;
+
+    gap:8px;
+
+    padding:8px;
+
+    background:#071020dd;
+
+    border-radius:8px;
+
     font-weight:900;
-    text-shadow:0 0 6px black;
 }
 
-#notification{
-    position:absolute;
-    top:75px;
-    left:50%;
-    transform:translateX(-50%);
 
-    padding:12px 22px;
+.resourceHUD span{
+
+    padding:
+        5px
+        8px;
+
+    background:#14233b;
+
+    border-radius:5px;
+}
+
+
+#crosshair{
+
+    position:absolute;
+
+    left:50%;
+
+    top:50%;
+
+    transform:
+        translate(
+            -50%,
+            -50%
+        );
+
+    font-size:28px;
+
+    font-weight:900;
+
+    text-shadow:
+        0 0 6px
+        black;
+}
+
+
+#notification{
+
+    position:absolute;
+
+    top:75px;
+
+    left:50%;
+
+    transform:
+        translateX(-50%);
+
+    padding:
+        12px
+        22px;
 
     border-radius:8px;
 
@@ -603,46 +988,69 @@ header{
     font-weight:900;
 }
 
-#buildingStatus{
+
+#modeHUD{
+
     position:absolute;
-    right:20px;
+
+    right:205px;
+
     bottom:100px;
 
     background:#071020dd;
 
-    padding:10px 15px;
+    padding:
+        10px
+        15px;
 
     border-radius:7px;
 }
 
+
 #controls{
+
     position:absolute;
+
     left:50%;
+
     bottom:8px;
-    transform:translateX(-50%);
+
+    transform:
+        translateX(-50%);
 
     font-size:11px;
 
     white-space:nowrap;
 
     text-shadow:
-    0 2px 4px black;
+        0 2px 4px
+        black;
 }
 
+
 #inventory{
+
     position:absolute;
+
     right:20px;
+
     bottom:20px;
 
     display:flex;
+
     gap:7px;
 }
 
+
 .inventory-slot{
+
     width:90px;
+
     height:68px;
 
-    border:2px solid #71809a;
+    border:
+        2px solid
+        #71809a;
 
     background:#071020dd;
 
@@ -655,45 +1063,61 @@ header{
     font-size:11px;
 }
 
+
 .inventory-slot.active{
+
     border-color:white;
+
     box-shadow:
-        0 0 12px #ffffff66;
+        0 0 12px
+        #ffffff66;
 }
 
 
-/* ================= MINI MAP ================= */
+/* =================================
+   MINIMAP
+================================= */
 
 #miniMap{
+
     position:absolute;
 
     right:20px;
+
     top:70px;
 
     width:170px;
+
     height:170px;
 
     border-radius:50%;
 
     overflow:hidden;
 
-    border:3px solid white;
+    border:
+        3px solid
+        white;
 
     background:
-    radial-gradient(
-        circle,
-        #4f9b64,
-        #255a77
-    );
+
+        radial-gradient(
+            circle,
+            #4f9b64,
+            #255a77
+        );
 
     box-shadow:
-        0 5px 20px #0008;
+        0 5px 20px
+        #0008;
 }
 
+
 #playerDot{
+
     position:absolute;
 
     width:10px;
+
     height:10px;
 
     border-radius:50%;
@@ -701,16 +1125,21 @@ header{
     background:white;
 
     left:80px;
+
     top:80px;
 
     box-shadow:
-        0 0 8px white;
+        0 0 8px
+        white;
 }
 
+
 .bot-dot{
+
     position:absolute;
 
     width:7px;
+
     height:7px;
 
     border-radius:50%;
@@ -718,38 +1147,52 @@ header{
     background:#ff4040;
 
     box-shadow:
-        0 0 7px #ff0000;
+        0 0 7px
+        #ff0000;
 }
 
 
-/* ================= RESPONSIVE ================= */
+/* =================================
+   RESPONSIVE
+================================= */
 
 @media(max-width:700px){
 
     .tabs{
+
         overflow-x:auto;
+
         justify-content:flex-start;
     }
 
     .tabs button{
+
         white-space:nowrap;
     }
 
     .panel-title{
+
         font-size:30px;
     }
 
     .pass-grid{
+
         grid-template-columns:
-            repeat(2,1fr);
+            repeat(
+                2,
+                1fr
+            );
     }
 
     #controls{
+
         font-size:8px;
     }
 
     #miniMap{
+
         width:120px;
+
         height:120px;
     }
 
