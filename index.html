@@ -3,93 +3,209 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
+
 <title>Skyfall Royale</title>
+
 <link rel="stylesheet" href="style.css">
+
 </head>
 
 <body>
 
-<!-- ================= LOBBY ================= -->
+<!-- =========================
+     LOBBY
+========================= -->
 
 <div id="lobby">
 
-<header>
-    <div class="logo">SKYFALL ROYALE</div>
-    <div class="season">SEASON 02</div>
-</header>
+    <header>
 
-<div class="lobby-character">
-    <div class="character-platform"></div>
-    <div id="heroPreview"></div>
-    <div class="player-name">PLAYER 001</div>
+        <div class="logo">
+            SKYFALL ROYALE
+        </div>
+
+        <div class="season">
+            SEASON 02
+        </div>
+
+    </header>
+
+
+    <div class="lobby-character">
+
+        <div class="character-platform"></div>
+
+        <div id="heroPreview"></div>
+
+        <div class="player-name">
+            PLAYER 001
+        </div>
+
+    </div>
+
+
+    <nav class="tabs">
+
+        <button data-panel="locker">
+            LOCKER
+        </button>
+
+        <button data-panel="shop">
+            SHOP
+        </button>
+
+        <button data-panel="compete">
+            COMPETE
+        </button>
+
+        <button data-panel="bucks">
+            V-BUCKS
+        </button>
+
+        <button data-panel="career">
+            CAREER
+        </button>
+
+        <button data-panel="pass">
+            BATTLE PASS
+        </button>
+
+    </nav>
+
+
+    <div id="lobbyPanel" class="panel">
+
+        <button class="closePanel">
+            ×
+        </button>
+
+        <div id="panelContent"></div>
+
+    </div>
+
+
+    <div class="match-box">
+
+        <div id="queueText">
+            SOLO • READY TO PLAY
+        </div>
+
+        <button id="readyButton">
+            READY
+        </button>
+
+    </div>
+
 </div>
 
-<nav class="tabs">
-    <button data-panel="locker">LOCKER</button>
-    <button data-panel="shop">SHOP</button>
-    <button data-panel="compete">COMPETE</button>
-    <button data-panel="bucks">V-BUCKS</button>
-    <button data-panel="career">CAREER</button>
-    <button data-panel="pass">BATTLE PASS</button>
-</nav>
 
-<div id="lobbyPanel" class="panel">
-    <button class="closePanel">×</button>
-    <div id="panelContent"></div>
-</div>
-
-<div class="match-box">
-    <div id="queueText">SOLO • READY TO PLAY</div>
-    <button id="readyButton">READY</button>
-</div>
-
-</div>
-
-
-<!-- ================= GAME ================= -->
+<!-- =========================
+     GAME
+========================= -->
 
 <div id="game" class="hidden">
 
-<canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas"></canvas>
 
-<div id="gameHUD">
 
-    <div class="topHUD">
-        <span>SOLO</span>
-        <span id="phase">BATTLE BUS</span>
-        <span id="alive">ALIVE 25</span>
-    </div>
+    <div id="gameHUD">
 
-    <div class="healthHUD">
-        <div>❤️ <span id="health">100</span></div>
-        <div>🛡️ <span id="shield">50</span></div>
-    </div>
+        <div class="topHUD">
 
-    <div id="crosshair">+</div>
+            <span>
+                SOLO
+            </span>
 
-    <div id="notification"></div>
+            <span id="phase">
+                BATTLE BUS
+            </span>
 
-    <div id="buildingStatus">
-        BUILD: <span id="buildState">READY</span>
-    </div>
+            <span id="alive">
+                ALIVE 25
+            </span>
 
-    <div id="controls">
-        WASD MOVE • SHIFT SPRINT • CTRL CROUCH • SPACE JUMP/DROP •
-        Q BUILD • E SEARCH • CLICK SHOOT • R RELOAD
-    </div>
+        </div>
 
-    <div id="inventory"></div>
 
-    <div id="miniMap">
-        <div id="playerDot"></div>
-        <div id="botDots"></div>
+        <div class="healthHUD">
+
+            <div>
+                ❤️
+                <span id="health">
+                    100
+                </span>
+            </div>
+
+            <div>
+                🛡️
+                <span id="shield">
+                    50
+                </span>
+            </div>
+
+        </div>
+
+
+        <div class="resourceHUD">
+
+            <span>
+                🪵 <b id="wood">0</b>
+            </span>
+
+            <span>
+                🪨 <b id="stone">0</b>
+            </span>
+
+            <span>
+                🔩 <b id="metal">0</b>
+            </span>
+
+        </div>
+
+
+        <div id="crosshair">
+            +
+        </div>
+
+
+        <div id="notification"></div>
+
+
+        <div id="modeHUD">
+            MODE:
+            <b id="modeText">
+                WEAPON
+            </b>
+        </div>
+
+
+        <div id="controls">
+
+            WASD MOVE • SHIFT SPRINT • CTRL CROUCH •
+            SPACE JUMP/DROP • Q PICKAXE • B BUILD •
+            LEFT CLICK USE • E SEARCH • R RELOAD
+
+        </div>
+
+
+        <div id="inventory"></div>
+
+
+        <div id="miniMap">
+
+            <div id="playerDot"></div>
+
+            <div id="botDots"></div>
+
+        </div>
+
     </div>
 
 </div>
 
-</div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
 <script src="game.js"></script>
 
 </body>
