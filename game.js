@@ -1,53 +1,82 @@
 /* =========================================================
-   SKYFALL ROYALE V2
+   SKYFALL ROYALE V3
+   Lobby + Battle Bus + Character + Pickaxe + Harvesting
+   + Bots + Building + Battle Pass
+========================================================= */
+
+
+/* =========================================================
+   BASIC SETUP
 ========================================================= */
 
 const canvas =
-    document.getElementById("gameCanvas");
+    document.getElementById(
+        "gameCanvas"
+    );
+
 
 const renderer =
     new THREE.WebGLRenderer({
+
         canvas,
+
         antialias:true
+
     });
 
+
 renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio,2)
+    Math.min(
+        window.devicePixelRatio,
+        2
+    )
 );
+
 
 renderer.setSize(
     window.innerWidth,
     window.innerHeight
 );
 
-renderer.shadowMap.enabled = true;
+
+renderer.shadowMap.enabled =
+    true;
 
 
-/* =========================================================
-   SCENE
-========================================================= */
+renderer.shadowMap.type =
+    THREE.PCFSoftShadowMap;
+
 
 const scene =
     new THREE.Scene();
 
+
 scene.background =
-    new THREE.Color(0x72b9df);
+    new THREE.Color(
+        0x72b9df
+    );
+
 
 scene.fog =
     new THREE.Fog(
         0x72b9df,
-        150,
-        850
+        180,
+        900
     );
 
 
 const camera =
     new THREE.PerspectiveCamera(
+
         65,
+
         window.innerWidth /
         window.innerHeight,
+
         .1,
-        1500
+
+        1600
+
     );
 
 
@@ -56,28 +85,233 @@ const clock =
 
 
 /* =========================================================
-   GAME VARIABLES
+   LOBBY 3D PREVIEW
 ========================================================= */
 
-let started = false;
+const heroPreview =
+    document.getElementById(
+        "heroPreview"
+    );
 
-let phase = "LOBBY";
 
-let bus = null;
+let lobbyScene;
+let lobbyCamera;
+let lobbyRenderer;
+let lobbyHero;
 
-let playerMesh = null;
 
-let selectedWeapon = 0;
+function createLobbyPreview(){
 
-let skin = "blue";
+    lobbyScene =
+        new THREE.Scene();
 
-let dropStarted = false;
 
-let buildPreview = null;
+    lobbyScene.background =
+        new THREE.Color(
+            0x253e67
+        );
 
-let crouching = false;
 
-let sprinting = false;
+    lobbyCamera =
+        new THREE.PerspectiveCamera(
+            35,
+            180/300,
+            .1,
+            100
+        );
+
+
+    lobbyCamera.position.set(
+        0,
+        4.8,
+        12
+    );
+
+
+    lobbyCamera.lookAt(
+        0,
+        4,
+        0
+    );
+
+
+    lobbyRenderer =
+        new THREE.WebGLRenderer({
+
+            antialias:true,
+
+            alpha:true
+
+        });
+
+
+    lobbyRenderer.setPixelRatio(
+        Math.min(
+            window.devicePixelRatio,
+            2
+        )
+    );
+
+
+    lobbyRenderer.setSize(
+        180,
+        300
+    );
+
+
+    lobbyRenderer.shadowMap.enabled =
+        true;
+
+
+    heroPreview.appendChild(
+        lobbyRenderer.domElement
+    );
+
+
+    const ambient =
+        new THREE.HemisphereLight(
+            0xffffff,
+            0x26364f,
+            2.2
+        );
+
+
+    lobbyScene.add(
+        ambient
+    );
+
+
+    const light =
+        new THREE.DirectionalLight(
+            0xffffff,
+            3
+        );
+
+
+    light.position.set(
+        4,
+        10,
+        8
+    );
+
+
+    light.castShadow =
+        true;
+
+
+    lobbyScene.add(
+        light
+    );
+
+
+    lobbyHero =
+        createCharacter(
+            lobbyScene,
+            currentSkin
+        );
+
+
+    lobbyHero.position.y =
+        -.5;
+
+
+    lobbyScene.add(
+        lobbyHero
+    );
+
+
+    lobbyAnimate();
+
+}
+
+
+function lobbyAnimate(){
+
+    requestAnimationFrame(
+        lobbyAnimate
+    );
+
+
+    if(
+        lobbyHero
+    ){
+
+        lobbyHero.rotation.y +=
+            .004;
+
+    }
+
+
+    lobbyRenderer.render(
+        lobbyScene,
+        lobbyCamera
+    );
+
+}
+
+
+/* =========================================================
+   GAME STATE
+========================================================= */
+
+let started =
+    false;
+
+
+let phase =
+    "LOBBY";
+
+
+let bus =
+    null;
+
+
+let playerMesh =
+    null;
+
+
+let buildPreview =
+    null;
+
+
+let pickaxe =
+    null;
+
+
+let pickaxeSwing =
+    0;
+
+
+let selectedWeapon =
+    0;
+
+
+let currentSkin =
+    "blue";
+
+
+let dropStarted =
+    false;
+
+
+let crouching =
+    false;
+
+
+let sprinting =
+    false;
+
+
+let buildMode =
+    false;
+
+
+let lastShot =
+    0;
+
+
+let lastHarvest =
+    0;
 
 
 /* =========================================================
@@ -102,7 +336,17 @@ const player = {
 
     grounded:true,
 
-    speed:10
+    speed:10,
+
+    mats:{
+
+        wood:0,
+
+        stone:0,
+
+        metal:0
+
+    }
 
 };
 
@@ -112,6 +356,10 @@ const player = {
 ========================================================= */
 
 const trees = [];
+
+const rocks = [];
+
+const metalObjects = [];
 
 const buildings = [];
 
@@ -127,46 +375,62 @@ const botBullets = [];
 
 
 /* =========================================================
-   WEAPONS
+   KEYS
 ========================================================= */
 
-const inventory = [
+const keys = {};
 
-    {
-        name:"Ranger",
-        ammo:30,
-        max:30,
-        damage:20,
-        fireDelay:.16
-    },
 
-    {
-        name:"Pump",
-        ammo:5,
-        max:5,
-        damage:45,
-        fireDelay:.8
-    },
+window.addEventListener(
+    "keydown",
+    event=>{
 
-    {
-        name:"SMG",
-        ammo:30,
-        max:30,
-        damage:13,
-        fireDelay:.08
-    },
+        keys[
+            event.key.toLowerCase()
+        ] = true;
 
-    {
-        name:"Burst",
-        ammo:24,
-        max:24,
-        damage:18,
-        fireDelay:.3
+
+        if(
+            event.code ===
+            "ControlLeft"
+            ||
+            event.code ===
+            "ControlRight"
+        ){
+
+            keys["control"] =
+                true;
+
+        }
+
     }
+);
 
-];
 
-let lastShot = 0;
+window.addEventListener(
+    "keyup",
+    event=>{
+
+        keys[
+            event.key.toLowerCase()
+        ] = false;
+
+
+        if(
+            event.code ===
+            "ControlLeft"
+            ||
+            event.code ===
+            "ControlRight"
+        ){
+
+            keys["control"] =
+                false;
+
+        }
+
+    }
+);
 
 
 /* =========================================================
@@ -176,8 +440,11 @@ let lastShot = 0;
 function mat(color){
 
     return new THREE.MeshStandardMaterial({
+
         color,
+
         roughness:.8
+
     });
 
 }
@@ -187,7 +454,7 @@ function mat(color){
    BOX
 ========================================================= */
 
-function box(
+function createBox(
     x,
     y,
     z,
@@ -210,15 +477,26 @@ function box(
 
         );
 
+
     mesh.position.set(
-        x,y,z
+        x,
+        y,
+        z
     );
 
-    mesh.castShadow = true;
 
-    mesh.receiveShadow = true;
+    mesh.castShadow =
+        true;
 
-    scene.add(mesh);
+
+    mesh.receiveShadow =
+        true;
+
+
+    scene.add(
+        mesh
+    );
+
 
     return mesh;
 
@@ -232,12 +510,15 @@ function box(
 function setupLighting(){
 
     scene.add(
+
         new THREE.HemisphereLight(
             0xffffff,
             0x47735d,
             2.2
         )
+
     );
+
 
     const sun =
         new THREE.DirectionalLight(
@@ -245,24 +526,35 @@ function setupLighting(){
             2.7
         );
 
+
     sun.position.set(
         200,
         350,
         150
     );
 
-    sun.castShadow = true;
 
-    sun.shadow.mapSize.width = 2048;
-    sun.shadow.mapSize.height = 2048;
+    sun.castShadow =
+        true;
 
-    scene.add(sun);
+
+    sun.shadow.mapSize.width =
+        2048;
+
+
+    sun.shadow.mapSize.height =
+        2048;
+
+
+    scene.add(
+        sun
+    );
 
 }
 
 
 /* =========================================================
-   BIGGER MAP
+   MAP
 ========================================================= */
 
 function createMap(){
@@ -270,9 +562,11 @@ function createMap(){
     setupLighting();
 
 
-    /* Island */
+    /*
+       Large island.
+    */
 
-    box(
+    createBox(
         0,
         -3,
         0,
@@ -283,84 +577,53 @@ function createMap(){
     );
 
 
-    /* Ocean */
+    /*
+       Water around island.
+    */
 
-    box(
-        0,
-        -8,
-        0,
-        1100,
-        4,
-        1100,
-        0x3b9fc4
+    const water =
+        new THREE.Mesh(
+
+            new THREE.PlaneGeometry(
+                1200,
+                1200
+            ),
+
+            mat(0x318db4)
+
+        );
+
+
+    water.rotation.x =
+        -Math.PI/2;
+
+
+    water.position.y =
+        -5;
+
+
+    scene.add(
+        water
     );
 
 
-    /* Mountains around edges */
+    /*
+       Trees.
+    */
 
     for(
         let i=0;
-        i<35;
-        i++
-    ){
-
-        const angle =
-            Math.random() *
-            Math.PI *
-            2;
-
-        const radius =
-            400 +
-            Math.random()*60;
-
-        const x =
-            Math.cos(angle) *
-            radius;
-
-        const z =
-            Math.sin(angle) *
-            radius;
-
-        const mountain =
-            new THREE.Mesh(
-
-                new THREE.ConeGeometry(
-                    35,
-                    90 +
-                    Math.random()*80,
-                    7
-                ),
-
-                mat(0x596d62)
-
-            );
-
-        mountain.position.set(
-            x,
-            40,
-            z
-        );
-
-        mountain.castShadow = true;
-
-        scene.add(mountain);
-
-    }
-
-
-    /* Forest */
-
-    for(
-        let i=0;
-        i<180;
+        i<220;
         i++
     ){
 
         const x =
-            Math.random()*760-380;
+            Math.random()*820-410;
+
 
         const z =
-            Math.random()*760-380;
+            Math.random()*820-410;
+
 
         createTree(
             x,
@@ -370,49 +633,80 @@ function createMap(){
     }
 
 
-    /* POIs */
+    /*
+       Rocks.
+    */
+
+    for(
+        let i=0;
+        i<80;
+        i++
+    ){
+
+        const x =
+            Math.random()*820-410;
+
+
+        const z =
+            Math.random()*820-410;
+
+
+        createRock(
+            x,
+            z
+        );
+
+    }
+
+
+    /*
+       POIs.
+    */
 
     const pois = [
 
-        [-260,-260],
-        [0,-280],
-        [260,-230],
-        [-300,0],
+        [-270,-270],
+        [0,-300],
+        [290,-260],
+        [-320,0],
         [0,0],
-        [280,30],
-        [-260,260],
-        [30,290],
-        [280,260]
+        [300,20],
+        [-270,270],
+        [20,300],
+        [290,270]
 
     ];
 
 
     pois.forEach(
-        (p,index)=>{
+        point=>{
 
             createPOI(
-                p[0],
-                p[1],
-                index
+                point[0],
+                point[1]
             );
 
         }
     );
 
 
-    /* Chests */
+    /*
+       Chests.
+    */
 
     for(
         let i=0;
-        i<70;
+        i<75;
         i++
     ){
 
         const x =
-            Math.random()*760-380;
+            Math.random()*800-400;
+
 
         const z =
-            Math.random()*760-380;
+            Math.random()*800-400;
+
 
         createChest(
             x,
@@ -425,21 +719,44 @@ function createMap(){
 
 
 /* =========================================================
-   TREES
+   TREE
 ========================================================= */
 
-function createTree(x,z){
+function createTree(
+    x,
+    z
+){
+
+    const group =
+        new THREE.Group();
+
 
     const trunk =
-        box(
-            x,
-            5,
-            z,
-            2,
-            10,
-            2,
-            0x68432b
+        new THREE.Mesh(
+
+            new THREE.CylinderGeometry(
+                1.2,
+                1.5,
+                10,
+                8
+            ),
+
+            mat(0x68432b)
+
         );
+
+
+    trunk.position.y =
+        5;
+
+
+    trunk.castShadow =
+        true;
+
+
+    group.add(
+        trunk
+    );
 
 
     const leaves =
@@ -456,15 +773,144 @@ function createTree(x,z){
         );
 
 
-    leaves.position.set(
+    leaves.position.y =
+        15;
+
+
+    leaves.castShadow =
+        true;
+
+
+    group.add(
+        leaves
+    );
+
+
+    group.position.set(
         x,
-        15,
+        0,
         z
     );
 
-    leaves.castShadow = true;
 
-    scene.add(leaves);
+    scene.add(
+        group
+    );
+
+
+    trees.push({
+
+        x,
+
+        z,
+
+        hp:100,
+
+        mesh:group,
+
+        type:"wood"
+
+    });
+
+}
+
+
+/* =========================================================
+   ROCK
+========================================================= */
+
+function createRock(
+    x,
+    z
+){
+
+    const rock =
+        new THREE.Mesh(
+
+            new THREE.DodecahedronGeometry(
+                3.5,
+                1
+            ),
+
+            mat(0x777c82)
+
+        );
+
+
+    rock.position.set(
+        x,
+        3,
+        z
+    );
+
+
+    rock.scale.set(
+        1.2,
+        .8,
+        1
+    );
+
+
+    rock.castShadow =
+        true;
+
+
+    scene.add(
+        rock
+    );
+
+
+    rocks.push({
+
+        x,
+
+        z,
+
+        hp:120,
+
+        mesh:rock,
+
+        type:"stone"
+
+    });
+
+}
+
+
+/* =========================================================
+   METAL OBJECT
+========================================================= */
+
+function createMetalObject(
+    x,
+    z
+){
+
+    const mesh =
+        createBox(
+            x,
+            2,
+            z,
+            4,
+            4,
+            3,
+            0x4f5964
+        );
+
+
+    metalObjects.push({
+
+        x,
+
+        z,
+
+        hp:140,
+
+        mesh,
+
+        type:"metal"
+
+    });
 
 }
 
@@ -475,20 +921,19 @@ function createTree(x,z){
 
 function createPOI(
     centerX,
-    centerZ,
-    index
+    centerZ
 ){
 
     for(
-        let x=-40;
-        x<=40;
-        x+=40
+        let x=-50;
+        x<=50;
+        x+=50
     ){
 
         for(
-            let z=-30;
-            z<=30;
-            z+=30
+            let z=-40;
+            z<=40;
+            z+=40
         ){
 
             const building =
@@ -496,6 +941,7 @@ function createPOI(
                     centerX+x,
                     centerZ+z
                 );
+
 
             buildings.push(
                 building
@@ -505,11 +951,32 @@ function createPOI(
 
     }
 
+
+    /*
+       Metal props around POIs.
+    */
+
+    for(
+        let i=0;
+        i<4;
+        i++
+    ){
+
+        createMetalObject(
+            centerX+
+            Math.random()*100-50,
+
+            centerZ+
+            Math.random()*80-40
+        );
+
+    }
+
 }
 
 
 /* =========================================================
-   BUILDINGS
+   BUILDING
 ========================================================= */
 
 function createBuilding(
@@ -518,7 +985,7 @@ function createBuilding(
 ){
 
     const body =
-        box(
+        createBox(
             x,
             7,
             z,
@@ -546,56 +1013,49 @@ function createBuilding(
     roof.rotation.y =
         Math.PI/4;
 
+
     roof.position.set(
         x,
         19,
         z
     );
 
-    roof.castShadow = true;
 
-    scene.add(roof);
+    roof.castShadow =
+        true;
 
 
-    /* windows */
-
-    for(
-        let i=-1;
-        i<=1;
-        i++
-    ){
-
-        box(
-            x+i*8,
-            8,
-            z-12.2,
-            4,
-            5,
-            .3,
-            0x68a7c6
-        );
-
-    }
+    scene.add(
+        roof
+    );
 
 
     return {
+
         x,
+
         z,
+
         width:30,
+
         depth:24
+
     };
 
 }
 
 
 /* =========================================================
-   CHESTS
+   CHEST
 ========================================================= */
 
-function createChest(x,z){
+function createChest(
+    x,
+    z
+){
 
     const mesh =
-        box(
+        createBox(
             x,
             1.2,
             z,
@@ -609,8 +1069,11 @@ function createChest(x,z){
     chests.push({
 
         x,
+
         z,
+
         mesh,
+
         opened:false
 
     });
@@ -622,7 +1085,10 @@ function createChest(x,z){
    CHARACTER MODEL
 ========================================================= */
 
-function createSkin(){
+function createCharacter(
+    targetScene,
+    skinType
+){
 
     const group =
         new THREE.Group();
@@ -631,12 +1097,13 @@ function createSkin(){
     let outfitColor =
         0x3477e6;
 
+
     let pantsColor =
         0x202a3f;
 
 
     if(
-        skin==="red"
+        skinType === "red"
     ){
 
         outfitColor =
@@ -649,7 +1116,7 @@ function createSkin(){
 
 
     if(
-        skin==="green"
+        skinType === "green"
     ){
 
         outfitColor =
@@ -661,7 +1128,9 @@ function createSkin(){
     }
 
 
-    /* HEAD */
+    /*
+       Head.
+    */
 
     const head =
         new THREE.Mesh(
@@ -676,15 +1145,23 @@ function createSkin(){
 
         );
 
+
     head.position.y =
         8.4;
 
-    head.castShadow = true;
 
-    group.add(head);
+    head.castShadow =
+        true;
 
 
-    /* HAIR */
+    group.add(
+        head
+    );
+
+
+    /*
+       Hair.
+    */
 
     const hair =
         new THREE.Mesh(
@@ -699,21 +1176,23 @@ function createSkin(){
                 Math.PI*.55
             ),
 
-            mat(
-                skin==="red"
-                ?0x301b22
-                :0x18202c
-            )
+            mat(0x18202c)
 
         );
+
 
     hair.position.y =
         8.8;
 
-    group.add(hair);
+
+    group.add(
+        hair
+    );
 
 
-    /* NECK */
+    /*
+       Neck.
+    */
 
     const neck =
         new THREE.Mesh(
@@ -729,13 +1208,19 @@ function createSkin(){
 
         );
 
+
     neck.position.y =
         6.9;
 
-    group.add(neck);
+
+    group.add(
+        neck
+    );
 
 
-    /* BODY */
+    /*
+       Torso.
+    */
 
     const torso =
         new THREE.Mesh(
@@ -750,15 +1235,23 @@ function createSkin(){
 
         );
 
+
     torso.position.y =
         5;
 
-    torso.castShadow = true;
 
-    group.add(torso);
+    torso.castShadow =
+        true;
 
 
-    /* VEST */
+    group.add(
+        torso
+    );
+
+
+    /*
+       Vest.
+    */
 
     const vest =
         new THREE.Mesh(
@@ -773,13 +1266,19 @@ function createSkin(){
 
         );
 
+
     vest.position.y =
         5.1;
 
-    group.add(vest);
+
+    group.add(
+        vest
+    );
 
 
-    /* BELT */
+    /*
+       Belt.
+    */
 
     const belt =
         new THREE.Mesh(
@@ -794,13 +1293,19 @@ function createSkin(){
 
         );
 
+
     belt.position.y =
         3.55;
 
-    group.add(belt);
+
+    group.add(
+        belt
+    );
 
 
-    /* LEGS */
+    /*
+       Legs.
+    */
 
     const leftLeg =
         new THREE.Mesh(
@@ -815,27 +1320,39 @@ function createSkin(){
 
         );
 
+
     leftLeg.position.set(
         -.75,
         1.7,
         0
     );
 
-    leftLeg.castShadow = true;
 
-    group.add(leftLeg);
+    leftLeg.castShadow =
+        true;
+
+
+    group.add(
+        leftLeg
+    );
 
 
     const rightLeg =
         leftLeg.clone();
 
+
     rightLeg.position.x =
         .75;
 
-    group.add(rightLeg);
+
+    group.add(
+        rightLeg
+    );
 
 
-    /* BOOTS */
+    /*
+       Boots.
+    */
 
     const leftBoot =
         new THREE.Mesh(
@@ -850,25 +1367,35 @@ function createSkin(){
 
         );
 
+
     leftBoot.position.set(
         -.75,
         -.4,
         -.3
     );
 
-    group.add(leftBoot);
+
+    group.add(
+        leftBoot
+    );
 
 
     const rightBoot =
         leftBoot.clone();
 
+
     rightBoot.position.x =
         .75;
 
-    group.add(rightBoot);
+
+    group.add(
+        rightBoot
+    );
 
 
-    /* ARMS */
+    /*
+       Arms.
+    */
 
     const leftArm =
         new THREE.Mesh(
@@ -884,31 +1411,43 @@ function createSkin(){
 
         );
 
+
     leftArm.position.set(
         -2,
         5,
         0
     );
 
+
     leftArm.rotation.z =
         -.12;
 
-    group.add(leftArm);
+
+    group.add(
+        leftArm
+    );
 
 
     const rightArm =
         leftArm.clone();
 
+
     rightArm.position.x =
         2;
+
 
     rightArm.rotation.z =
         .12;
 
-    group.add(rightArm);
+
+    group.add(
+        rightArm
+    );
 
 
-    /* GLOVES */
+    /*
+       Gloves.
+    */
 
     const leftGlove =
         new THREE.Mesh(
@@ -923,25 +1462,35 @@ function createSkin(){
 
         );
 
+
     leftGlove.position.set(
         -2.15,
         3.55,
         0
     );
 
-    group.add(leftGlove);
+
+    group.add(
+        leftGlove
+    );
 
 
     const rightGlove =
         leftGlove.clone();
 
+
     rightGlove.position.x =
         2.15;
 
-    group.add(rightGlove);
+
+    group.add(
+        rightGlove
+    );
 
 
-    /* BACKPACK */
+    /*
+       Backpack.
+    */
 
     const backpack =
         new THREE.Mesh(
@@ -956,16 +1505,94 @@ function createSkin(){
 
         );
 
+
     backpack.position.set(
         0,
         5,
         .95
     );
 
-    group.add(backpack);
+
+    group.add(
+        backpack
+    );
 
 
-    scene.add(group);
+    return group;
+
+}
+
+
+/* =========================================================
+   PICKAXE
+========================================================= */
+
+function createPickaxe(){
+
+    const group =
+        new THREE.Group();
+
+
+    const handle =
+        new THREE.Mesh(
+
+            new THREE.CylinderGeometry(
+                .12,
+                .12,
+                4.4,
+                12
+            ),
+
+            mat(0x80552f)
+
+        );
+
+
+    handle.rotation.z =
+        Math.PI/2;
+
+
+    group.add(
+        handle
+    );
+
+
+    const blade =
+        new THREE.Mesh(
+
+            new THREE.BoxGeometry(
+                1.8,
+                .22,
+                .55
+            ),
+
+            mat(0xdce3ea)
+
+        );
+
+
+    blade.position.x =
+        2.1;
+
+
+    blade.rotation.z =
+        -.2;
+
+
+    group.add(
+        blade
+    );
+
+
+    group.position.set(
+        1.8,
+        4.6,
+        -.4
+    );
+
+
+    group.rotation.z =
+        -.3;
 
 
     return group;
@@ -996,7 +1623,10 @@ function createBus(){
 
         );
 
-    group.add(body);
+
+    group.add(
+        body
+    );
 
 
     const balloon =
@@ -1012,20 +1642,26 @@ function createBus(){
 
         );
 
+
     balloon.position.y =
         16;
 
-    group.add(balloon);
+
+    group.add(
+        balloon
+    );
 
 
     group.position.set(
         -420,
-        100,
+        115,
         -420
     );
 
 
-    scene.add(group);
+    scene.add(
+        group
+    );
 
 
     return group;
@@ -1055,7 +1691,12 @@ function createBot(){
 
         timer:0,
 
-        fireTimer:Math.random(),
+        fireTimer:
+            Math.random(),
+
+        roamX:0,
+
+        roamZ:0,
 
         model:null,
 
@@ -1065,7 +1706,12 @@ function createBot(){
 
 
     bot.model =
-        createBotModel();
+        createCharacter(
+            scene,
+            Math.random()>.5
+                ? "red"
+                : "green"
+        );
 
 
     bot.model.position.set(
@@ -1075,133 +1721,35 @@ function createBot(){
     );
 
 
-    bots.push(bot);
-
-    createBotMarker(bot);
-
-}
-
-
-/* =========================================================
-   BOT MODEL
-========================================================= */
-
-function createBotModel(){
-
-    const group =
-        new THREE.Group();
-
-
-    const body =
-        new THREE.Mesh(
-
-            new THREE.CapsuleGeometry(
-                1.4,
-                3.4,
-                6,
-                10
-            ),
-
-            mat(0x7b3548)
-
-        );
-
-    body.position.y =
-        4.2;
-
-    group.add(body);
-
-
-    const head =
-        new THREE.Mesh(
-
-            new THREE.SphereGeometry(
-                1.2,
-                16,
-                12
-            ),
-
-            mat(0xc48d68)
-
-        );
-
-    head.position.y =
-        7.4;
-
-    group.add(head);
-
-
-    const helmet =
-        new THREE.Mesh(
-
-            new THREE.SphereGeometry(
-                1.35,
-                16,
-                10
-            ),
-
-            mat(0x202c3f)
-
-        );
-
-    helmet.position.y =
-        8;
-
-    group.add(helmet);
-
-
-    const leftLeg =
-        new THREE.Mesh(
-
-            new THREE.BoxGeometry(
-                .9,
-                3,
-                .9
-            ),
-
-            mat(0x252d42)
-
-        );
-
-    leftLeg.position.set(
-        -.7,
-        1.5,
-        0
+    bots.push(
+        bot
     );
 
-    group.add(leftLeg);
 
-
-    const rightLeg =
-        leftLeg.clone();
-
-    rightLeg.position.x =
-        .7;
-
-    group.add(rightLeg);
-
-
-    scene.add(group);
-
-
-    return group;
+    createBotMarker(
+        bot
+    );
 
 }
 
 
 /* =========================================================
-   BOT MARKERS
+   BOT MARKER
 ========================================================= */
 
-function createBotMarker(bot){
+function createBotMarker(
+    bot
+){
 
     const marker =
         document.createElement(
             "div"
         );
 
+
     marker.className =
         "bot-dot";
+
 
     document
         .getElementById(
@@ -1210,6 +1758,7 @@ function createBotMarker(bot){
         .appendChild(
             marker
         );
+
 
     bot.marker =
         marker;
@@ -1240,22 +1789,25 @@ function spawnBots(){
    BOT AI
 ========================================================= */
 
-function updateBots(delta){
+function updateBots(
+    delta
+){
 
     bots.forEach(
         bot=>{
 
             const distance =
                 Math.hypot(
+
                     bot.x-player.x,
+
                     bot.z-player.z
+
                 );
 
 
-            /* See player */
-
             if(
-                distance < 80
+                distance<85
             ){
 
                 bot.state =
@@ -1265,9 +1817,8 @@ function updateBots(delta){
                     player;
 
             }
-
             else if(
-                distance > 120
+                distance>130
             ){
 
                 bot.state =
@@ -1275,10 +1826,6 @@ function updateBots(delta){
 
             }
 
-
-            /* =================
-               ATTACK
-            ================= */
 
             if(
                 bot.state ===
@@ -1288,6 +1835,7 @@ function updateBots(delta){
                 const dx =
                     player.x -
                     bot.x;
+
 
                 const dz =
                     player.z -
@@ -1302,7 +1850,7 @@ function updateBots(delta){
 
 
                 if(
-                    distance > 28
+                    distance>30
                 ){
 
                     bot.x +=
@@ -1310,6 +1858,7 @@ function updateBots(delta){
                         length *
                         delta *
                         5;
+
 
                     bot.z +=
                         dz /
@@ -1332,26 +1881,23 @@ function updateBots(delta){
 
 
                 if(
-                    bot.fireTimer <= 0
+                    bot.fireTimer<=0
                     &&
-                    distance < 75
+                    distance<80
                 ){
 
-                    botShoot(bot);
+                    botShoot(
+                        bot
+                    );
+
 
                     bot.fireTimer =
-                        .6 +
+                        .6+
                         Math.random()*.7;
 
                 }
 
             }
-
-
-            /* =================
-               ROAM
-            ================= */
-
             else{
 
                 bot.timer -=
@@ -1359,19 +1905,21 @@ function updateBots(delta){
 
 
                 if(
-                    bot.timer <= 0
+                    bot.timer<=0
                 ){
 
                     bot.roamX =
-                        bot.x +
+                        bot.x+
                         Math.random()*120-60;
+
 
                     bot.roamZ =
-                        bot.z +
+                        bot.z+
                         Math.random()*120-60;
 
+
                     bot.timer =
-                        3 +
+                        3+
                         Math.random()*5;
 
                 }
@@ -1381,9 +1929,11 @@ function updateBots(delta){
                     bot.roamX -
                     bot.x;
 
+
                 const dz =
                     bot.roamZ -
                     bot.z;
+
 
                 const length =
                     Math.hypot(
@@ -1393,16 +1943,18 @@ function updateBots(delta){
 
 
                 bot.x +=
-                    dx /
-                    length *
-                    delta *
+                    dx/
+                    length*
+                    delta*
                     2.5;
 
+
                 bot.z +=
-                    dz /
-                    length *
-                    delta *
+                    dz/
+                    length*
+                    delta*
                     2.5;
+
 
                 bot.model.rotation.y =
                     Math.atan2(
@@ -1434,7 +1986,9 @@ function updateBots(delta){
    BOT SHOOT
 ========================================================= */
 
-function botShoot(bot){
+function botShoot(
+    bot
+){
 
     const direction =
         new THREE.Vector3(
@@ -1442,7 +1996,7 @@ function botShoot(bot){
             player.x -
             bot.x,
 
-            player.y + 4,
+            player.y+4,
 
             player.z -
             bot.z
@@ -1459,7 +2013,9 @@ function botShoot(bot){
         z:bot.z,
 
         velocity:
-            direction.multiplyScalar(30),
+            direction.multiplyScalar(
+                30
+            ),
 
         life:3,
 
@@ -1474,22 +2030,27 @@ function botShoot(bot){
    BOT BULLETS
 ========================================================= */
 
-function updateBotBullets(delta){
+function updateBotBullets(
+    delta
+){
 
     botBullets.forEach(
         bullet=>{
 
             bullet.x +=
-                bullet.velocity.x *
+                bullet.velocity.x*
                 delta;
+
 
             bullet.y +=
-                bullet.velocity.y *
+                bullet.velocity.y*
                 delta;
 
+
             bullet.z +=
-                bullet.velocity.z *
+                bullet.velocity.z*
                 delta;
+
 
             bullet.life -=
                 delta;
@@ -1506,11 +2067,11 @@ function updateBotBullets(delta){
 
 
             if(
-                distance < 2.5
+                distance<2.5
             ){
 
                 if(
-                    player.shield > 0
+                    player.shield>0
                 ){
 
                     player.shield =
@@ -1521,7 +2082,6 @@ function updateBotBullets(delta){
                         );
 
                 }
-
                 else{
 
                     player.hp -=
@@ -1540,13 +2100,16 @@ function updateBotBullets(delta){
 
 
     for(
-        let i=botBullets.length-1;
+        let i=
+            botBullets.length-1;
+
         i>=0;
+
         i--
     ){
 
         if(
-            botBullets[i].life <= 0
+            botBullets[i].life<=0
         ){
 
             botBullets.splice(
@@ -1562,10 +2125,12 @@ function updateBotBullets(delta){
 
 
 /* =========================================================
-   BOT MARKER POSITION
+   BOT MARKER UPDATE
 ========================================================= */
 
-function updateBotMarker(bot){
+function updateBotMarker(
+    bot
+){
 
     const map =
         document.getElementById(
@@ -1577,22 +2142,20 @@ function updateBotMarker(bot){
         map.clientWidth;
 
 
-    const mapWorld =
-        900;
+    const scale =
+        size/900;
 
 
     let x =
-        size/2 +
-        bot.x /
-        mapWorld *
-        size;
+        size/2+
+        bot.x*
+        scale;
 
 
     let z =
-        size/2 +
-        bot.z /
-        mapWorld *
-        size;
+        size/2+
+        bot.z*
+        scale;
 
 
     x =
@@ -1626,63 +2189,144 @@ function updateBotMarker(bot){
 
 
 /* =========================================================
-   BUILDING SYSTEM
+   PICKAXE VISIBILITY
 ========================================================= */
 
-function createBuildPreview(){
+function updateMode(){
 
-    buildPreview =
-        new THREE.Mesh(
-
-            new THREE.BoxGeometry(
-                8,
-                6,
-                .35
-            ),
-
-            new THREE.MeshBasicMaterial({
-
-                color:0x24ff68,
-
-                transparent:true,
-
-                opacity:.35
-
-            })
-
-        );
+    if(
+        !playerMesh
+    )
+        return;
 
 
-    scene.add(
-        buildPreview
+    if(
+        pickaxe
+    ){
+
+        pickaxe.visible =
+            !buildMode;
+
+    }
+
+
+    document
+        .getElementById(
+            "modeText"
+        )
+        .textContent =
+        buildMode
+            ? "BUILD"
+            : "PICKAXE / WEAPON";
+
+}
+
+
+/* =========================================================
+   TOGGLE PICKAXE
+========================================================= */
+
+function togglePickaxe(){
+
+    if(
+        !started ||
+        !dropStarted
+    )
+        return;
+
+
+    buildMode =
+        false;
+
+
+    pickaxe.visible =
+        !pickaxe.visible;
+
+
+    updateMode();
+
+
+    toast(
+        pickaxe.visible
+            ? "PICKAXE EQUIPPED"
+            : "WEAPON EQUIPPED"
     );
 
 }
 
 
 /* =========================================================
-   GRID SNAP
+   BUILD MODE
 ========================================================= */
 
-function snap(value){
+function toggleBuild(){
 
-    return Math.round(
-        value / 8
-    ) * 8;
+    if(
+        !started ||
+        !dropStarted
+    )
+        return;
+
+
+    buildMode =
+        !buildMode;
+
+
+    if(
+        buildMode
+    ){
+
+        pickaxe.visible =
+            false;
+
+        buildPreview.visible =
+            true;
+
+        toast(
+            "BUILD MODE"
+        );
+
+    }
+    else{
+
+        buildPreview.visible =
+            false;
+
+        toast(
+            "WEAPON MODE"
+        );
+
+    }
+
+
+    updateMode();
 
 }
 
 
 /* =========================================================
-   COLLISION CHECK
+   SNAP
+========================================================= */
+
+function snap(
+    value
+){
+
+    return Math.round(
+        value/8
+    )*8;
+
+}
+
+
+/* =========================================================
+   BUILD VALIDATION
 ========================================================= */
 
 function canPlaceWall(
     x,
     z
 ){
-
-    /* map boundary */
 
     if(
         Math.abs(x)>420 ||
@@ -1694,8 +2338,6 @@ function canPlaceWall(
     }
 
 
-    /* existing walls */
-
     for(
         const wall of walls
     ){
@@ -1704,7 +2346,7 @@ function canPlaceWall(
             Math.hypot(
                 wall.x-x,
                 wall.z-z
-            ) < 7.5
+            )<7.5
         ){
 
             return false;
@@ -1713,8 +2355,6 @@ function canPlaceWall(
 
     }
 
-
-    /* buildings */
 
     for(
         const building of buildings
@@ -1751,13 +2391,14 @@ function canPlaceWall(
 
 
 /* =========================================================
-   UPDATE BUILD PREVIEW
+   BUILD PREVIEW
 ========================================================= */
 
 function updateBuildPreview(){
 
     if(
-        !buildPreview
+        !buildPreview ||
+        !buildMode
     )
         return;
 
@@ -1778,16 +2419,16 @@ function updateBuildPreview(){
         );
 
 
-    let x =
+    const x =
         snap(
-            player.x +
+            player.x+
             direction.x*8
         );
 
 
-    let z =
+    const z =
         snap(
-            player.z +
+            player.z+
             direction.z*8
         );
 
@@ -1811,22 +2452,10 @@ function updateBuildPreview(){
 
 
     buildPreview.material.color.set(
-
         valid
             ? 0x24ff68
             : 0xff3030
-
     );
-
-
-    document
-        .getElementById(
-            "buildState"
-        )
-        .textContent =
-        valid
-            ? "CAN PLACE"
-            : "BLOCKED";
 
 }
 
@@ -1838,13 +2467,14 @@ function updateBuildPreview(){
 function placeWall(){
 
     if(
-        !buildPreview
+        !buildMode
     )
         return;
 
 
     const x =
         buildPreview.position.x;
+
 
     const z =
         buildPreview.position.z;
@@ -1864,6 +2494,23 @@ function placeWall(){
         return;
 
     }
+
+
+    if(
+        player.mats.wood<10
+    ){
+
+        toast(
+            "NOT ENOUGH WOOD"
+        );
+
+        return;
+
+    }
+
+
+    player.mats.wood -=
+        10;
 
 
     const wall =
@@ -1911,15 +2558,275 @@ function placeWall(){
     });
 
 
+    updateResources();
+
+
     toast(
-        "WALL BUILT"
+        "WALL BUILT -10 WOOD"
     );
 
 }
 
 
 /* =========================================================
-   CHESTS
+   FIND HARVESTABLE OBJECT
+========================================================= */
+
+function findHarvestable(){
+
+    let closest =
+        null;
+
+
+    let closestDistance =
+        7;
+
+
+    const allObjects = [
+
+        ...trees,
+
+        ...rocks,
+
+        ...metalObjects
+
+    ];
+
+
+    allObjects.forEach(
+        object=>{
+
+            if(
+                object.hp<=0
+            )
+                return;
+
+
+            const distance =
+                Math.hypot(
+
+                    object.x-player.x,
+
+                    object.z-player.z
+
+                );
+
+
+            if(
+                distance<
+                closestDistance
+            ){
+
+                closest =
+                    object;
+
+                closestDistance =
+                    distance;
+
+            }
+
+        }
+    );
+
+
+    return closest;
+
+}
+
+
+/* =========================================================
+   HARVEST
+========================================================= */
+
+function harvest(){
+
+    if(
+        !pickaxe.visible
+    ){
+
+        toast(
+            "EQUIP PICKAXE WITH Q"
+        );
+
+        return;
+
+    }
+
+
+    const now =
+        performance.now();
+
+
+    if(
+        now-lastHarvest<350
+    )
+        return;
+
+
+    lastHarvest =
+        now;
+
+
+    const target =
+        findHarvestable();
+
+
+    if(
+        !target
+    ){
+
+        toast(
+            "NO OBJECT NEARBY"
+        );
+
+        return;
+
+    }
+
+
+    target.hp -=
+        25;
+
+
+    pickaxeSwing =
+        1;
+
+
+    let amount =
+        5;
+
+
+    if(
+        target.type==="wood"
+    ){
+
+        amount =
+            8;
+
+        player.mats.wood +=
+            amount;
+
+    }
+
+
+    if(
+        target.type==="stone"
+    ){
+
+        amount =
+            6;
+
+        player.mats.stone +=
+            amount;
+
+    }
+
+
+    if(
+        target.type==="metal"
+    ){
+
+        amount =
+            5;
+
+        player.mats.metal +=
+            amount;
+
+    }
+
+
+    updateResources();
+
+
+    if(
+        target.hp<=0
+    ){
+
+        scene.remove(
+            target.mesh
+        );
+
+
+        target.hp =
+            0;
+
+
+        toast(
+            `+${amount} ${target.type.toUpperCase()}`
+        );
+
+    }
+    else{
+
+        toast(
+            `+${amount} ${target.type.toUpperCase()}`
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   PICKAXE ANIMATION
+========================================================= */
+
+function updatePickaxe(
+    delta
+){
+
+    if(
+        !pickaxe
+    )
+        return;
+
+
+    if(
+        pickaxeSwing>0
+    ){
+
+        pickaxeSwing -=
+            delta*4;
+
+
+        const amount =
+            Math.max(
+                0,
+                pickaxeSwing
+            );
+
+
+        pickaxe.rotation.z =
+            -.3+
+            Math.sin(
+                amount*Math.PI*2
+            )*.9;
+
+    }
+    else{
+
+        pickaxe.rotation.z =
+            THREE.MathUtils.lerp(
+                pickaxe.rotation.z,
+                -.3,
+                .15
+            );
+
+    }
+
+
+    pickaxe.position.x =
+        1.8;
+
+
+    pickaxe.position.y =
+        4.6;
+
+}
+
+
+/* =========================================================
+   OPEN CHEST
 ========================================================= */
 
 function openChest(){
@@ -1927,8 +2834,9 @@ function openChest(){
     let nearest =
         null;
 
+
     let distance =
-        999;
+        8;
 
 
     chests.forEach(
@@ -1942,14 +2850,16 @@ function openChest(){
 
             const d =
                 Math.hypot(
+
                     chest.x-player.x,
+
                     chest.z-player.z
+
                 );
 
 
             if(
-                d < 8 &&
-                d < distance
+                d<distance
             ){
 
                 nearest =
@@ -1985,7 +2895,7 @@ function openChest(){
         .material
         .color
         .set(
-            0x5a4325
+            0x514026
         );
 
 
@@ -2003,8 +2913,7 @@ function openChest(){
 
         ...weapon,
 
-        ammo:
-            weapon.max
+        ammo:weapon.max
 
     };
 
@@ -2013,7 +2922,7 @@ function openChest(){
 
 
     toast(
-        "CHEST LOOT: "+
+        "FOUND "+
         weapon.name
     );
 
@@ -2021,10 +2930,82 @@ function openChest(){
 
 
 /* =========================================================
+   WEAPONS
+========================================================= */
+
+const inventory = [
+
+    {
+
+        name:"RANGER",
+
+        ammo:30,
+
+        max:30,
+
+        damage:20,
+
+        fireDelay:.16
+
+    },
+
+    {
+
+        name:"PUMP",
+
+        ammo:5,
+
+        max:5,
+
+        damage:45,
+
+        fireDelay:.8
+
+    },
+
+    {
+
+        name:"SMG",
+
+        ammo:30,
+
+        max:30,
+
+        damage:13,
+
+        fireDelay:.08
+
+    },
+
+    {
+
+        name:"BURST",
+
+        ammo:24,
+
+        max:24,
+
+        damage:18,
+
+        fireDelay:.3
+
+    }
+
+];
+
+
+/* =========================================================
    SHOOT
 ========================================================= */
 
 function shoot(){
+
+    if(
+        pickaxe.visible ||
+        buildMode
+    )
+        return;
+
 
     const now =
         performance.now()/1000;
@@ -2037,14 +3018,14 @@ function shoot(){
 
 
     if(
-        now-lastShot <
+        now-lastShot<
         weapon.fireDelay
     )
         return;
 
 
     if(
-        weapon.ammo <= 0
+        weapon.ammo<=0
     ){
 
         toast(
@@ -2067,17 +3048,20 @@ function shoot(){
         new THREE.Vector3(
             0,
             0,
-            -1
+            1
         );
 
 
     direction.applyAxisAngle(
+
         new THREE.Vector3(
             0,
             1,
             0
         ),
+
         player.yaw
+
     );
 
 
@@ -2108,25 +3092,30 @@ function shoot(){
 
 
 /* =========================================================
-   BULLET UPDATE
+   BULLETS
 ========================================================= */
 
-function updateBullets(delta){
+function updateBullets(
+    delta
+){
 
     bullets.forEach(
         bullet=>{
 
             bullet.x +=
-                bullet.velocity.x *
+                bullet.velocity.x*
                 delta;
+
 
             bullet.y +=
-                bullet.velocity.y *
+                bullet.velocity.y*
                 delta;
 
+
             bullet.z +=
-                bullet.velocity.z *
+                bullet.velocity.z*
                 delta;
+
 
             bullet.life -=
                 delta;
@@ -2148,20 +3137,21 @@ function updateBullets(delta){
 
 
                     if(
-                        distance < 2
+                        distance<2.5
                         &&
-                        bullet.life > 0
+                        bullet.life>0
                     ){
 
                         bot.hp -=
                             bullet.damage;
+
 
                         bullet.life =
                             0;
 
 
                         if(
-                            bot.hp <= 0
+                            bot.hp<=0
                         ){
 
                             eliminateBot(
@@ -2180,8 +3170,11 @@ function updateBullets(delta){
 
 
     for(
-        let i=bullets.length-1;
+        let i=
+            bullets.length-1;
+
         i>=0;
+
         i--
     ){
 
@@ -2202,10 +3195,12 @@ function updateBullets(delta){
 
 
 /* =========================================================
-   BOT ELIMINATION
+   ELIMINATE BOT
 ========================================================= */
 
-function eliminateBot(bot){
+function eliminateBot(
+    bot
+){
 
     scene.remove(
         bot.model
@@ -2258,18 +3253,21 @@ function eliminateBot(bot){
 
 function renderInventory(){
 
-    const inventoryUI =
+    const ui =
         document.getElementById(
             "inventory"
         );
 
 
-    inventoryUI.innerHTML =
+    ui.innerHTML =
         "";
 
 
     inventory.forEach(
-        (weapon,index)=>{
+        (
+            weapon,
+            index
+        )=>{
 
             const div =
                 document.createElement(
@@ -2284,6 +3282,10 @@ function renderInventory(){
             if(
                 index===
                 selectedWeapon
+                &&
+                !pickaxe.visible
+                &&
+                !buildMode
             ){
 
                 div.classList.add(
@@ -2295,8 +3297,7 @@ function renderInventory(){
 
             div.innerHTML =
 
-                `
-                <b>
+                `<b>
                     ${index+1}
                 </b>
                 <br>
@@ -2306,7 +3307,7 @@ function renderInventory(){
                 `;
 
 
-            inventoryUI.appendChild(
+            ui.appendChild(
                 div
             );
 
@@ -2343,10 +3344,44 @@ function reload(){
 
 
 /* =========================================================
+   RESOURCES
+========================================================= */
+
+function updateResources(){
+
+    document
+        .getElementById(
+            "wood"
+        )
+        .textContent =
+        player.mats.wood;
+
+
+    document
+        .getElementById(
+            "stone"
+        )
+        .textContent =
+        player.mats.stone;
+
+
+    document
+        .getElementById(
+            "metal"
+        )
+        .textContent =
+        player.mats.metal;
+
+}
+
+
+/* =========================================================
    NOTIFICATION
 ========================================================= */
 
-function toast(message){
+function toast(
+    message
+){
 
     const element =
         document.getElementById(
@@ -2363,48 +3398,196 @@ function toast(message){
 
 
     clearTimeout(
-        window.notificationTimer
+        window.toastTimer
     );
 
 
-    window.notificationTimer =
+    window.toastTimer =
         setTimeout(
             ()=>{
+
                 element.style.opacity =
                     "0";
+
             },
-            1600
+            1400
         );
 
 }
 
 
 /* =========================================================
-   BATTLE PASS PANEL
+   BATTLE PASS
 ========================================================= */
 
+const passRewards = [
+
+    {
+        name:"100 COINS",
+        type:"coins"
+    },
+
+    {
+        name:"SKY GLIDER",
+        type:"glider"
+    },
+
+    {
+        name:"STEEL PICK",
+        type:"pickaxe"
+    },
+
+    {
+        name:"TACTICAL PACK",
+        type:"backpack"
+    },
+
+    {
+        name:"BLUE STRIKER",
+        type:"skin"
+    },
+
+    {
+        name:"DANCE",
+        type:"emote"
+    },
+
+    {
+        name:"BANNER",
+        type:"banner"
+    },
+
+    {
+        name:"100 COINS",
+        type:"coins"
+    },
+
+    {
+        name:"STEEL PICK",
+        type:"pickaxe"
+    },
+
+    {
+        name:"CRIMSON RAIDER",
+        type:"skin"
+    },
+
+    {
+        name:"SKY GLIDER",
+        type:"glider"
+    },
+
+    {
+        name:"DANCE",
+        type:"emote"
+    },
+
+    {
+        name:"TACTICAL PACK",
+        type:"backpack"
+    },
+
+    {
+        name:"100 COINS",
+        type:"coins"
+    },
+
+    {
+        name:"LEGEND OUTFIT",
+        type:"skin"
+    }
+
+];
+
+
+function rewardPreview(
+    type
+){
+
+    if(
+        type==="skin"
+    ){
+
+        return `
+            <div class="preview-person">
+            </div>
+        `;
+
+    }
+
+
+    if(
+        type==="pickaxe"
+    ){
+
+        return `
+            <div class="preview-pickaxe">
+            </div>
+        `;
+
+    }
+
+
+    if(
+        type==="glider"
+    ){
+
+        return `
+            <div class="preview-glider">
+            </div>
+        `;
+
+    }
+
+
+    if(
+        type==="backpack"
+    ){
+
+        return `
+            <div class="preview-backpack">
+            </div>
+        `;
+
+    }
+
+
+    if(
+        type==="emote"
+    ){
+
+        return `
+            <div class="preview-emote">
+                💃
+            </div>
+        `;
+
+    }
+
+
+    if(
+        type==="banner"
+    ){
+
+        return `
+            <div class="preview-emote">
+                🏳️
+            </div>
+        `;
+
+    }
+
+
+    return `
+        <div class="preview-emote">
+            🪙
+        </div>
+    `;
+
+}
+
+
 function battlePassHTML(){
-
-    const rewards = [
-
-        ["🪙","100 COINS"],
-        ["🪂","SKY GLIDER"],
-        ["⛏️","STEEL PICK"],
-        ["🎒","BACK BLING"],
-        ["👕","OUTFIT"],
-        ["✨","EMOTE"],
-        ["🎯","BANNER"],
-        ["🪙","100 COINS"],
-        ["🔧","PICKAXE"],
-        ["🧥","OUTFIT"],
-        ["🪂","GLIDER"],
-        ["✨","EMOTE"],
-        ["🎒","BACK BLING"],
-        ["🪙","100 COINS"],
-        ["👑","LEGEND OUTFIT"]
-
-    ];
-
 
     let html = `
 
@@ -2427,7 +3610,9 @@ function battlePassHTML(){
                 <div class="pass-level">
 
                     LEVEL 1
+
                     <br>
+
                     <small>
                         0 / 100 XP
                     </small>
@@ -2441,24 +3626,44 @@ function battlePassHTML(){
     `;
 
 
-    rewards.forEach(
-        (reward,index)=>{
+    passRewards.forEach(
+        (
+            reward,
+            index
+        )=>{
 
             html += `
 
                 <div class="pass-tier
-                    ${index>0?"locked":""}">
+                    ${
+                        index>0
+                            ?"locked"
+                            :""
+                    }">
 
                     <div class="tier-number">
-                        TIER ${index+1}
+
+                        TIER
+                        ${index+1}
+
                     </div>
 
-                    <div class="reward-icon">
-                        ${reward[0]}
+                    <div class="reward-preview">
+
+                        ${
+                            rewardPreview(
+                                reward.type
+                            )
+                        }
+
                     </div>
 
                     <div class="reward-name">
-                        ${reward[1]}
+
+                        ${
+                            reward.name
+                        }
+
                     </div>
 
                 </div>
@@ -2484,277 +3689,93 @@ function battlePassHTML(){
 
 
 /* =========================================================
-   OTHER PANELS
+   LOCKER
 ========================================================= */
 
 function lockerHTML(){
 
     return `
 
-    <div class="panel-inner">
+        <div class="panel-inner">
 
-        <h1 class="panel-title">
-            LOCKER
-        </h1>
+            <h1 class="panel-title">
+                LOCKER
+            </h1>
 
-        <p class="panel-subtitle">
-            OUTFITS • BACK BLING • PICKAXES
-        </p>
-
-        <div class="skin-grid">
-
-            <div class="skin-card">
-
-                <div>
-                    🔵
-                </div>
-
-                <h3>
-                    BLUE STRIKER
-                </h3>
-
-                <button
-                    onclick="selectSkin('blue')">
-                    EQUIP
-                </button>
-
-            </div>
-
-            <div class="skin-card">
-
-                <div>
-                    🔴
-                </div>
-
-                <h3>
-                    CRIMSON RAIDER
-                </h3>
-
-                <button
-                    onclick="selectSkin('red')">
-                    EQUIP
-                </button>
-
-            </div>
-
-            <div class="skin-card">
-
-                <div>
-                    🟢
-                </div>
-
-                <h3>
-                    JUNGLE SCOUT
-                </h3>
-
-                <button
-                    onclick="selectSkin('green')">
-                    EQUIP
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    `;
-
-}
-
-
-function shopHTML(){
-
-    return `
-
-    <div class="panel-inner">
-
-        <h1 class="panel-title">
-            ITEM SHOP
-        </h1>
-
-        <p class="panel-subtitle">
-            TODAY'S ORIGINAL ITEMS
-        </p>
-
-        <div class="shop-grid">
-
-            <div class="shop-item">
-
-                <div class="shop-image">
-                    🧥
-                </div>
-
-                <h2>
-                    NIGHT PATROLLER
-                </h2>
-
-                <p>
-                    1,200 V-Bucks
-                </p>
-
-            </div>
-
-            <div class="shop-item">
-
-                <div class="shop-image">
-                    ⛏️
-                </div>
-
-                <h2>
-                    IRON HAMMER
-                </h2>
-
-                <p>
-                    800 V-Bucks
-                </p>
-
-            </div>
-
-            <div class="shop-item">
-
-                <div class="shop-image">
-                    🪂
-                </div>
-
-                <h2>
-                    SKY GLIDER
-                </h2>
-
-                <p>
-                    500 V-Bucks
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    `;
-
-}
-
-
-function competeHTML(){
-
-    return `
-
-    <div class="panel-inner">
-
-        <h1 class="panel-title">
-            COMPETE
-        </h1>
-
-        <p class="panel-subtitle">
-            EVENTS AND TOURNAMENTS
-        </p>
-
-        <div class="mode-card">
-
-            <h2>
-                SOLO BATTLE ROYALE
-            </h2>
-
-            <p>
-                Drop onto the island,
-                collect loot and survive.
+            <p class="panel-subtitle">
+                OUTFITS • BACK BLING • PICKAXES
             </p>
 
-            <button
-                class="big-green"
-                onclick="closePanelAndPlay()">
+            <div class="skin-grid">
 
-                PLAY
+                <div class="skin-card">
 
-            </button>
+                    <h2>
+                        BLUE STRIKER
+                    </h2>
 
-        </div>
+                    <h3>
+                        Rare Outfit
+                    </h3>
 
-    </div>
+                    <button
+                        onclick="
+                        selectSkin('blue')
+                        ">
 
-    `;
+                        EQUIP
 
-}
+                    </button>
 
-
-function bucksHTML(){
-
-    return `
-
-    <div class="panel-inner">
-
-        <h1 class="panel-title">
-            V-BUCKS
-        </h1>
-
-        <p class="panel-subtitle">
-            YOUR BALANCE
-        </p>
-
-        <div class="mode-card">
-
-            <h1>
-                0 V-BUCKS
-            </h1>
-
-            <p>
-                Cosmetic currency in
-                this prototype.
-            </p>
-
-        </div>
-
-    </div>
-
-    `;
-
-}
+                </div>
 
 
-function careerHTML(){
+                <div class="skin-card">
 
-    return `
+                    <h2>
+                        CRIMSON RAIDER
+                    </h2>
 
-    <div class="panel-inner">
+                    <h3>
+                        Rare Outfit
+                    </h3>
 
-        <h1 class="panel-title">
-            CAREER
-        </h1>
+                    <button
+                        onclick="
+                        selectSkin('red')
+                        ">
 
-        <p class="panel-subtitle">
-            YOUR SEASON STATS
-        </p>
+                        EQUIP
 
-        <div class="mode-card">
+                    </button>
 
-            <h2>
-                WINS
-            </h2>
+                </div>
 
-            <h1>
-                0
-            </h1>
 
-            <h2>
-                ELIMINATIONS
-            </h2>
+                <div class="skin-card">
 
-            <h1>
-                0
-            </h1>
+                    <h2>
+                        JUNGLE SCOUT
+                    </h2>
 
-            <h2>
-                MATCHES
-            </h2>
+                    <h3>
+                        Uncommon Outfit
+                    </h3>
 
-            <h1>
-                0
-            </h1>
+                    <button
+                        onclick="
+                        selectSkin('green')
+                        ">
+
+                        EQUIP
+
+                    </button>
+
+                </div>
+
+            </div>
 
         </div>
-
-    </div>
 
     `;
 
@@ -2762,13 +3783,232 @@ function careerHTML(){
 
 
 /* =========================================================
-   OPEN PANEL
+   SHOP
+========================================================= */
+
+function shopHTML(){
+
+    return `
+
+        <div class="panel-inner">
+
+            <h1 class="panel-title">
+                ITEM SHOP
+            </h1>
+
+            <p class="panel-subtitle">
+                TODAY'S ORIGINAL ITEMS
+            </p>
+
+            <div class="shop-grid">
+
+                <div class="shop-item">
+
+                    <div class="shop-image">
+                        🧥
+                    </div>
+
+                    <h2>
+                        NIGHT PATROLLER
+                    </h2>
+
+                    <p>
+                        1,200 V-Bucks
+                    </p>
+
+                </div>
+
+
+                <div class="shop-item">
+
+                    <div class="shop-image">
+                        ⛏️
+                    </div>
+
+                    <h2>
+                        IRON HAMMER
+                    </h2>
+
+                    <p>
+                        800 V-Bucks
+                    </p>
+
+                </div>
+
+
+                <div class="shop-item">
+
+                    <div class="shop-image">
+                        🪂
+                    </div>
+
+                    <h2>
+                        SKY GLIDER
+                    </h2>
+
+                    <p>
+                        500 V-Bucks
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    `;
+
+}
+
+
+/* =========================================================
+   COMPETE
+========================================================= */
+
+function competeHTML(){
+
+    return `
+
+        <div class="panel-inner">
+
+            <h1 class="panel-title">
+                COMPETE
+            </h1>
+
+            <p class="panel-subtitle">
+                EVENTS AND TOURNAMENTS
+            </p>
+
+            <div class="mode-card">
+
+                <h2>
+                    SOLO BATTLE ROYALE
+                </h2>
+
+                <p>
+                    Drop onto the island,
+                    collect loot and survive.
+                </p>
+
+                <button
+                    class="big-green"
+                    onclick="
+                    closePanelAndPlay()
+                    ">
+
+                    PLAY
+
+                </button>
+
+            </div>
+
+        </div>
+
+    `;
+
+}
+
+
+/* =========================================================
+   V-BUCKS
+========================================================= */
+
+function bucksHTML(){
+
+    return `
+
+        <div class="panel-inner">
+
+            <h1 class="panel-title">
+                V-BUCKS
+            </h1>
+
+            <p class="panel-subtitle">
+                YOUR BALANCE
+            </p>
+
+            <div class="mode-card">
+
+                <h1>
+                    0 V-BUCKS
+                </h1>
+
+                <p>
+                    Cosmetic currency
+                    in this prototype.
+                </p>
+
+            </div>
+
+        </div>
+
+    `;
+
+}
+
+
+/* =========================================================
+   CAREER
+========================================================= */
+
+function careerHTML(){
+
+    return `
+
+        <div class="panel-inner">
+
+            <h1 class="panel-title">
+                CAREER
+            </h1>
+
+            <p class="panel-subtitle">
+                YOUR SEASON STATS
+            </p>
+
+            <div class="mode-card">
+
+                <h2>
+                    WINS
+                </h2>
+
+                <h1>
+                    0
+                </h1>
+
+                <h2>
+                    ELIMINATIONS
+                </h2>
+
+                <h1>
+                    0
+                </h1>
+
+                <h2>
+                    MATCHES
+                </h2>
+
+                <h1>
+                    0
+                </h1>
+
+            </div>
+
+        </div>
+
+    `;
+
+}
+
+
+/* =========================================================
+   PANEL SYSTEM
 ========================================================= */
 
 const panel =
     document.getElementById(
         "lobbyPanel"
     );
+
 
 const panelContent =
     document.getElementById(
@@ -2793,39 +4033,62 @@ document
 
                     if(
                         type==="locker"
-                    )
+                    ){
+
                         panelContent.innerHTML =
                             lockerHTML();
 
+                    }
+
+
                     if(
                         type==="shop"
-                    )
+                    ){
+
                         panelContent.innerHTML =
                             shopHTML();
 
+                    }
+
+
                     if(
                         type==="compete"
-                    )
+                    ){
+
                         panelContent.innerHTML =
                             competeHTML();
 
+                    }
+
+
                     if(
                         type==="bucks"
-                    )
+                    ){
+
                         panelContent.innerHTML =
                             bucksHTML();
 
+                    }
+
+
                     if(
                         type==="career"
-                    )
+                    ){
+
                         panelContent.innerHTML =
                             careerHTML();
 
+                    }
+
+
                     if(
                         type==="pass"
-                    )
+                    ){
+
                         panelContent.innerHTML =
                             battlePassHTML();
+
+                    }
 
 
                     panel.classList.add(
@@ -2846,9 +4109,11 @@ document
     .addEventListener(
         "click",
         ()=>{
+
             panel.classList.remove(
                 "open"
             );
+
         }
     );
 
@@ -2857,26 +4122,98 @@ document
    SELECT SKIN
 ========================================================= */
 
-function selectSkin(type){
+function selectSkin(
+    type
+){
 
-    skin =
+    currentSkin =
         type;
 
 
-    toast(
-        "OUTFIT EQUIPPED"
-    );
+    /*
+       Update lobby character.
+    */
+
+    if(
+        lobbyHero
+    ){
+
+        lobbyScene.remove(
+            lobbyHero
+        );
+
+        lobbyHero =
+            createCharacter(
+                lobbyScene,
+                currentSkin
+            );
+
+        lobbyHero.position.y =
+            -.5;
+
+        lobbyScene.add(
+            lobbyHero
+        );
+
+    }
+
+
+    /*
+       Update in-game character
+       if already playing.
+    */
+
+    if(
+        playerMesh
+    ){
+
+        const old =
+            playerMesh;
+
+
+        playerMesh =
+            createCharacter(
+                scene,
+                currentSkin
+            );
+
+
+        playerMesh.position.copy(
+            old.position
+        );
+
+
+        playerMesh.rotation.copy(
+            old.rotation
+        );
+
+
+        scene.remove(
+            old
+        );
+
+
+        playerMesh.add(
+            pickaxe
+        );
+
+    }
 
 
     panel.classList.remove(
         "open"
     );
 
+
+    toast(
+        "OUTFIT EQUIPPED"
+    );
+
 }
 
 
 /* =========================================================
-   CLOSE PANEL AND PLAY
+   CLOSE PANEL + PLAY
 ========================================================= */
 
 function closePanelAndPlay(){
@@ -2885,13 +4222,14 @@ function closePanelAndPlay(){
         "open"
     );
 
+
     startMatch();
 
 }
 
 
 /* =========================================================
-   READY / MATCHMAKING
+   READY
 ========================================================= */
 
 document
@@ -2918,7 +4256,8 @@ document
                 true;
 
 
-            let count = 1;
+            let count =
+                1;
 
 
             const timer =
@@ -2929,9 +4268,9 @@ document
 
 
                         queue.textContent =
-                            "MATCHMAKING • "+
-                            count+
-                            "/25 PLAYERS";
+                            `MATCHMAKING •
+                             ${count}/25
+                             PLAYERS`;
 
 
                         if(
@@ -2942,12 +4281,14 @@ document
                                 timer
                             );
 
+
                             startMatch();
 
                         }
 
                     },
                     100
+
                 );
 
         }
@@ -2959,6 +4300,16 @@ document
 ========================================================= */
 
 function startMatch(){
+
+    if(
+        started
+    )
+        return;
+
+
+    started =
+        true;
+
 
     document
         .getElementById(
@@ -2978,15 +4329,34 @@ function startMatch(){
         );
 
 
-    started =
-        true;
-
-
     createMap();
 
 
     playerMesh =
-        createSkin();
+        createCharacter(
+            scene,
+            currentSkin
+        );
+
+
+    playerMesh.position.set(
+        0,
+        -20,
+        0
+    );
+
+
+    pickaxe =
+        createPickaxe();
+
+
+    playerMesh.add(
+        pickaxe
+    );
+
+
+    pickaxe.visible =
+        false;
 
 
     bus =
@@ -2999,8 +4369,40 @@ function startMatch(){
     createBuildPreview();
 
 
+    buildPreview.visible =
+        false;
+
+
     phase =
         "BATTLE BUS";
+
+
+    dropStarted =
+        false;
+
+
+    player.x =
+        bus.position.x;
+
+
+    player.y =
+        bus.position.y;
+
+
+    player.z =
+        bus.position.z;
+
+
+    camera.position.set(
+        bus.position.x+45,
+        bus.position.y+30,
+        bus.position.z+45
+    );
+
+
+    camera.lookAt(
+        bus.position
+    );
 
 
     document
@@ -3008,7 +4410,7 @@ function startMatch(){
             "phase"
         )
         .textContent =
-        phase;
+        "BATTLE BUS";
 
 
     document
@@ -3022,15 +4424,18 @@ function startMatch(){
     renderInventory();
 
 
+    updateResources();
+
+
     toast(
-        "BATTLE BUS READY"
+        "PRESS SPACE TO DROP"
     );
 
 }
 
 
 /* =========================================================
-   DROP
+   DROP FROM BUS
 ========================================================= */
 
 function drop(){
@@ -3054,8 +4459,12 @@ function drop(){
             "phase"
         )
         .textContent =
-        phase;
+        "DROPPING";
 
+
+    /*
+       Start exactly at bus position.
+    */
 
     player.x =
         bus.position.x;
@@ -3070,15 +4479,40 @@ function drop(){
 
 
     player.velocityY =
-        0;
+        -4;
 
 
     player.grounded =
         false;
 
 
+    /*
+       Put character at
+       actual world position.
+    */
+
     playerMesh.visible =
         true;
+
+
+    playerMesh.position.set(
+        player.x,
+        player.y-5,
+        player.z
+    );
+
+
+    /*
+       Remove bus after jump.
+    */
+
+    scene.remove(
+        bus
+    );
+
+
+    bus =
+        null;
 
 
     toast(
@@ -3089,12 +4523,22 @@ function drop(){
 
 
 /* =========================================================
-   KEYBOARD
+   KEYBOARD GAME ACTIONS
 ========================================================= */
 
 window.addEventListener(
     "keydown",
     event=>{
+
+        if(
+            !started
+        )
+            return;
+
+
+        /*
+           SPACE
+        */
 
         if(
             event.code==="Space"
@@ -3105,6 +4549,8 @@ window.addEventListener(
             ){
 
                 drop();
+
+                event.preventDefault();
 
             }
             else if(
@@ -3122,21 +4568,38 @@ window.addEventListener(
         }
 
 
+        /*
+           Q = PICKAXE
+        */
+
         if(
             event.key.toLowerCase()==="q"
-            &&
-            dropStarted
         ){
 
-            placeWall();
+            togglePickaxe();
 
         }
 
 
+        /*
+           B = BUILD
+        */
+
+        if(
+            event.key.toLowerCase()==="b"
+        ){
+
+            toggleBuild();
+
+        }
+
+
+        /*
+           E = CHEST
+        */
+
         if(
             event.key.toLowerCase()==="e"
-            &&
-            dropStarted
         ){
 
             openChest();
@@ -3144,11 +4607,49 @@ window.addEventListener(
         }
 
 
+        /*
+           R = RELOAD
+        */
+
         if(
             event.key.toLowerCase()==="r"
         ){
 
             reload();
+
+        }
+
+
+        /*
+           Number keys
+        */
+
+        if(
+            ["1","2","3","4"]
+            .includes(
+                event.key
+            )
+        ){
+
+            selectedWeapon =
+                Number(
+                    event.key
+                )-1;
+
+
+            pickaxe.visible =
+                false;
+
+
+            buildMode =
+                false;
+
+
+            buildPreview.visible =
+                false;
+
+
+            renderInventory();
 
         }
 
@@ -3165,20 +4666,20 @@ window.addEventListener(
     event=>{
 
         if(
+            !started ||
             !dropStarted
         )
             return;
 
 
-        player.yaw =
-            (
-                event.clientX /
-                window.innerWidth -
-                .5
-            )
-            *
-            Math.PI *
-            2;
+        /*
+           Simple mouse
+           horizontal camera rotation.
+        */
+
+        player.yaw +=
+            event.movementX*
+            .002;
 
     }
 );
@@ -3189,28 +4690,53 @@ window.addEventListener(
     event=>{
 
         if(
+            !started ||
             !dropStarted
         )
             return;
 
 
         if(
-            event.button===0
+            event.button!==0
+        )
+            return;
+
+
+        if(
+            buildMode
         ){
 
-            shoot();
+            placeWall();
+
+            return;
 
         }
+
+
+        if(
+            pickaxe.visible
+        ){
+
+            harvest();
+
+            return;
+
+        }
+
+
+        shoot();
 
     }
 );
 
 
 /* =========================================================
-   UPDATE PLAYER
+   PLAYER UPDATE
 ========================================================= */
 
-function updatePlayer(delta){
+function updatePlayer(
+    delta
+){
 
     if(
         !dropStarted
@@ -3218,27 +4744,22 @@ function updatePlayer(delta){
         return;
 
 
-    /* crouch */
-
     crouching =
         !!keys["control"];
 
 
     sprinting =
-        !!keys["shift"]
-        &&
+        !!keys["shift"] &&
         !crouching;
 
 
     const forward =
-        (keys["w"]?1:0)
-        -
+        (keys["w"]?1:0) -
         (keys["s"]?1:0);
 
 
     const side =
-        (keys["d"]?1:0)
-        -
+        (keys["d"]?1:0) -
         (keys["a"]?1:0);
 
 
@@ -3249,12 +4770,12 @@ function updatePlayer(delta){
         ) || 1;
 
 
-    let speed =
+    const speed =
         crouching
-        ? 5
-        : sprinting
-        ? 17
-        : 10;
+            ? 5
+            : sprinting
+                ? 17
+                : 10;
 
 
     player.x +=
@@ -3264,11 +4785,14 @@ function updatePlayer(delta){
                 player.yaw
             )*
             forward
+
             +
+
             Math.cos(
                 player.yaw
             )*
             side
+
         )
         /
         length
@@ -3285,11 +4809,14 @@ function updatePlayer(delta){
                 player.yaw
             )*
             forward
+
             -
+
             Math.sin(
                 player.yaw
             )*
             side
+
         )
         /
         length
@@ -3299,14 +4826,17 @@ function updatePlayer(delta){
         delta;
 
 
-    /* gravity */
+    /*
+       Gravity.
+    */
 
     if(
         !player.grounded
     ){
 
         player.velocityY -=
-            28*delta;
+            28*
+            delta;
 
 
         player.y +=
@@ -3314,15 +4844,26 @@ function updatePlayer(delta){
             delta;
 
 
+        /*
+           IMPORTANT:
+           The player lands when
+           y reaches 5.
+        */
+
         if(
             player.y<=5
         ){
 
-            player.y=5;
+            player.y =
+                5;
 
-            player.velocityY=0;
 
-            player.grounded=true;
+            player.velocityY =
+                0;
+
+
+            player.grounded =
+                true;
 
 
             if(
@@ -3338,7 +4879,7 @@ function updatePlayer(delta){
                         "phase"
                     )
                     .textContent =
-                    phase;
+                    "BATTLE ROYALE";
 
 
                 toast(
@@ -3352,16 +4893,18 @@ function updatePlayer(delta){
     }
 
 
-    /* crouch animation */
+    /*
+       Character world position.
+    */
 
     if(
         playerMesh
     ){
 
-        const targetHeight =
+        const bodyHeight =
             crouching
-            ? 3
-            : 5;
+                ? 3
+                : 5;
 
 
         playerMesh.position.set(
@@ -3369,7 +4912,7 @@ function updatePlayer(delta){
             player.x,
 
             player.y-
-            targetHeight,
+            bodyHeight,
 
             player.z
 
@@ -3382,8 +4925,8 @@ function updatePlayer(delta){
 
         playerMesh.scale.y =
             crouching
-            ? .72
-            : 1;
+                ? .72
+                : 1;
 
     }
 
@@ -3407,14 +4950,14 @@ function updateCamera(){
 
     const distance =
         crouching
-        ? 13
-        : 17;
+            ? 13
+            : 17;
 
 
     const height =
         crouching
-        ? 8
-        : 11;
+            ? 8
+            : 11;
 
 
     const target =
@@ -3451,8 +4994,8 @@ function updateCamera(){
         player.y+
         (
             crouching
-            ? 2
-            : 4
+                ? 2
+                : 4
         ),
 
         player.z
@@ -3466,29 +5009,42 @@ function updateCamera(){
    BUS UPDATE
 ========================================================= */
 
-function updateBus(delta){
+function updateBus(
+    delta
+){
 
     if(
         phase!=="BATTLE BUS"
+        ||
+        !bus
     )
         return;
 
 
+    /*
+       Move across the island.
+    */
+
     bus.position.x +=
-        delta*24;
+        delta*25;
 
 
     bus.position.z +=
-        delta*24;
+        delta*25;
 
+
+    /*
+       Camera follows bus
+       until player drops.
+    */
 
     camera.position.set(
 
-        bus.position.x+55,
+        bus.position.x+45,
 
-        bus.position.y+35,
+        bus.position.y+30,
 
-        bus.position.z+55
+        bus.position.z+45
 
     );
 
@@ -3497,11 +5053,29 @@ function updateBus(delta){
         bus.position
     );
 
+
+    /*
+       Keep bus in playable
+       area before looping.
+    */
+
+    if(
+        bus.position.x>420
+    ){
+
+        bus.position.x =
+            -420;
+
+        bus.position.z =
+            -420;
+
+    }
+
 }
 
 
 /* =========================================================
-   MINI MAP
+   MINIMAP
 ========================================================= */
 
 function updateMiniMap(){
@@ -3520,30 +5094,32 @@ function updateMiniMap(){
         size/900;
 
 
-    const playerDot =
+    const dot =
         document.getElementById(
             "playerDot"
         );
 
 
-    playerDot.style.left =
+    dot.style.left =
         (
             size/2+
-            player.x*scale-5
+            player.x*scale-
+            5
         )+"px";
 
 
-    playerDot.style.top =
+    dot.style.top =
         (
             size/2+
-            player.z*scale-5
+            player.z*scale-
+            5
         )+"px";
 
 }
 
 
 /* =========================================================
-   HEALTH
+   HUD
 ========================================================= */
 
 function updateHUD(){
@@ -3585,7 +5161,9 @@ function updateHUD(){
 
         setTimeout(
             ()=>{
+
                 location.reload();
+
             },
             1800
         );
@@ -3599,7 +5177,9 @@ function updateHUD(){
    MAIN UPDATE
 ========================================================= */
 
-function update(delta){
+function update(
+    delta
+){
 
     if(
         !started
@@ -3628,6 +5208,11 @@ function update(delta){
 
 
     updateBotBullets(
+        delta
+    );
+
+
+    updatePickaxe(
         delta
     );
 
@@ -3686,6 +5271,13 @@ function loop(){
 
 
 loop();
+
+
+/* =========================================================
+   START LOBBY PREVIEW
+========================================================= */
+
+createLobbyPreview();
 
 
 /* =========================================================
